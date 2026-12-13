@@ -33,7 +33,7 @@ export function ColorPanel() {
 }
 
 // ------------------------------------------------------------------ camera
-function CameraTab({ c }: { c: Clip }) {
+export function CameraTab({ c }: { c: Clip }) {
   const project = useEditor((s) => s.project!);
   const [res, setRes] = useState<CameraAnalysis | null>(null);
   const m = mediaById(project, c.mediaId);
@@ -100,7 +100,7 @@ function LutThumb({ id, src, swatch }: { id: string; src?: string; swatch: strin
 }
 
 // ------------------------------------------------------------------ copy the look of a reference image
-function MatchTab({ c }: { c: Clip }) {
+export function MatchTab({ c }: { c: Clip }) {
   const project = useEditor((s) => s.project!);
   const [ref, setRef] = useState<{ stats: LookStats; preview: string; name: string } | null>(null);
   const m = mediaById(project, c.mediaId);
@@ -198,7 +198,7 @@ const FIXES: { id: string; name: string; icon: string; hint: string; adj: Partia
   { id: 'cinematic', name: 'Base cinema', icon: '🎬', hint: 'Contraste suave e preto aveludado', adj: { contrast: 12, fade: 10, saturation: -8, highlights: -15 } },
 ];
 
-function FixTab({ c }: { c: Clip }) {
+export function FixTab({ c }: { c: Clip }) {
   const applyAll = () => useEditor.getState().edit((p) => { p.clips.forEach((x) => { if (x.kind === 'video' || x.kind === 'image') x.adjust = { ...c.adjust }; }); });
   return (
     <>
@@ -222,7 +222,7 @@ function FixTab({ c }: { c: Clip }) {
 }
 
 // ------------------------------------------------------------------ LUTs
-function LutTab({ c }: { c: Clip }) {
+export function LutTab({ c }: { c: Clip }) {
   const project = useEditor((s) => s.project!);
   const [cat, setCat] = useState('film');
   const m = mediaById(project, c.mediaId);
@@ -263,7 +263,7 @@ function LutTab({ c }: { c: Clip }) {
 }
 
 // ------------------------------------------------------------------ color wheels
-function WheelsTab({ c }: { c: Clip }) {
+export function WheelsTab({ c }: { c: Clip }) {
   const w = c.wheels ?? defaultWheels();
   const set = (k: keyof Wheels, v: Wheel4) => upd(c.id, (d) => { d.wheels = { ...(d.wheels ?? defaultWheels()), [k]: v }; }, `wh:${c.id}:${k}`);
   return (

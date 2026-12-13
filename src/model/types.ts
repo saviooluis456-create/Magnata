@@ -59,6 +59,33 @@ export interface Adjust {
 export type Wheel4 = [number, number, number, number]; // r g b offsets (-1..1) + master
 export interface Wheels { lift: Wheel4; gamma: Wheel4; gain: Wheel4; offset: Wheel4 }
 
+export interface CurvePt { x: number; y: number }
+/** Curves: RGB curves map 0..1 -> 0..1; hue curves are periodic, 0.5 = neutral. */
+export interface Curves {
+  master: CurvePt[];
+  r: CurvePt[];
+  g: CurvePt[];
+  b: CurvePt[];
+  hueSat: CurvePt[];
+  hueHue: CurvePt[];
+  hueLum: CurvePt[];
+  lumSat: CurvePt[];
+}
+
+/** HSL qualifier (secondary correction), DaVinci style. */
+export interface Secondary {
+  enabled: boolean;
+  hue: number; // 0..1 center
+  hueWidth: number; // 0..0.5
+  satLo: number; satHi: number;
+  lumLo: number; lumHi: number;
+  soft: number; // 0..0.3
+  hueShift: number; // -0.5..0.5
+  sat: number; // -1..1
+  exposure: number; // -1..1
+  show: boolean; // highlight matte
+}
+
 export interface CameraInfo { make: string; model: string; log: string | null; hdr: boolean; profile: string | null }
 
 export interface EffectInst {
@@ -176,6 +203,8 @@ export interface Clip {
   filter: { id: string; intensity: number } | null;
   lut: { id: string; intensity: number } | null;
   wheels: Wheels;
+  curves?: Curves | null;
+  secondary?: Secondary | null;
   camera: CameraInfo | null;
   effects: EffectInst[];
   transition: TransitionInst | null; // transition INTO this clip (main track)
@@ -191,6 +220,8 @@ export interface Clip {
 
 export type TrackKind = 'main' | 'video' | 'audio' | 'text';
 
+export type EditTool = 'select' | 'ripple' | 'roll' | 'slip' | 'razor';
+
 export interface Track {
   id: string;
   kind: TrackKind;
@@ -198,6 +229,10 @@ export interface Track {
   muted: boolean;
   hidden: boolean;
   locked: boolean;
+  solo?: boolean;
+  color?: string;
+  /** user-created track: kept even when empty */
+  keep?: boolean;
 }
 
 export interface CaptionWord {

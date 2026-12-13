@@ -14,6 +14,8 @@ import { importFiles, pickFiles, session } from './actions';
 import { Icon } from './components/ui';
 import Timeline from './Timeline';
 import Panels from './panels/Panels';
+import ColorStation, { ColorOverlay } from './ColorStation';
+import { ThemeToggle } from './theme';
 
 export default function Editor() {
   const project = useEditor((s) => s.project)!;
@@ -21,6 +23,7 @@ export default function Editor() {
   const panel = useEditor((s) => s.panel);
   const toast = useEditor((s) => s.toast);
   const busy = useEditor((s) => s.busy);
+  const station = useEditor((s) => s.station);
   const canUndo = useEditor((s) => s.past.length > 0);
   const canRedo = useEditor((s) => s.future.length > 0);
   const st = useEditor.getState;
@@ -49,6 +52,7 @@ export default function Editor() {
       if (s.project && s.project !== prev.project) player.setProject(s.project);
       if (s.time !== prev.time && !player.playing && Math.abs(s.time - player.time) > 1e-4) player.seek(s.time);
       if (s.playing !== prev.playing) { if (s.playing) player.play(); else player.pause(); }
+      if (s.wipe !== prev.wipe) { player.compositor.wipe = s.wipe; player.invalidate(); }
     });
     const offFonts = onFontsChanged(() => { clearTextCache(); player.invalidate(); });
     const offLut = onLutLoaded(() => player.invalidate());
@@ -94,8 +98,19 @@ export default function Editor() {
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) s.redo(); else s.undo(); }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); s.redo(); }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); s.duplicateSelected(); }
-      else if (e.key === 'Delete' || e.key === 'Backspace') { if (s.selectedId) { e.preventDefault(); s.deleteSelected(); } }
+      else if (e.key === 'Delete' || e.key === 'Backspace') { if (s.selectedId) { e.preventDefault(); if (e.shiftKey) s.rippleDelete(); else s.deleteSelected(); } }
       else if (e.key.toLowerCase() === 's' && !e.ctrlKey && !e.metaKey) s.splitAtPlayhead();
+      else if (e.key.toLowerCase() === 'c' && !e.ctrlKey && !e.metaKey) s.setTool('razor');
+      else if (e.key.toLowerCase() === 'v' && !e.ctrlKey && !e.metaKey) s.setTool('select');
+      else if (e.key.toLowerCase() === 'b' && !e.ctrlKey && !e.metaKey) s.setTool('ripple');
+      else if (e.key.toLowerCase() === 'n' && !e.ctrlKey && !e.metaKey) s.setTool('roll');
+      else if (e.key.toLowerCase() === 'y' && !e.ctrlKey && !e.metaKey) s.setTool('slip');
+      else if (e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey) s.addMarker();
+      else if (e.key.toLowerCase() === 'k') s.setPlaying(false);
+      else if (e.key.toLowerCase() === 'l') s.setPlaying(true);
+      else if (e.key.toLowerCase() === 'j') { s.setPlaying(false); s.setTime(s.time - 1); }
+      else if (e.key === '1' && !e.ctrlKey) s.setStation('edit');
+      else if (e.key === '2' && !e.ctrlKey) s.setStation('color');
       else if (e.key === 'ArrowLeft') { s.setPlaying(false); s.setTime(s.time - (e.shiftKey ? 1 : 1 / (s.project?.fps ?? 30))); }
       else if (e.key === 'ArrowRight') { s.setPlaying(false); s.setTime(s.time + (e.shiftKey ? 1 : 1 / (s.project?.fps ?? 30))); }
       else if (e.key === 'Escape') { if (s.panel) s.openPanel(null); else s.select(null); }
@@ -125,13 +140,14 @@ export default function Editor() {
   const side = <Panels />;
 
   return (
-    <div className="editor">
+    <div className={`editor st-${station}`}>
       <div className="topbar">
         <button className="icon-btn" onClick={() => st().close()} aria-label="Voltar"><Icon name="back" /></button>
         <div className="title">
           <input value={project.name} onChange={(e) => { const v = e.target.value; st().edit((p) => { p.name = v; }, 'rename'); }} aria-label="Nome do projeto" />
         </div>
-        <button className="icon-btn" onClick={() => st().openPanel('format')} aria-label="Formato" title="Formato"><Icon name="format" /></button>
+        <StationSwitch station={station} />
+        <ThemeToggle />
         <button className="export-btn" onClick={() => { st().setPlaying(false); st().openPanel('export'); }} data-testid="open-export"><Icon name="export" size={18} />Exportar</button>
       </div>
 
@@ -139,6 +155,7 @@ export default function Editor() {
         <div className="preview-stage" style={{ width: stage.w, height: stage.h }}>
           <canvas ref={canvasRef} data-testid="preview" />
           <Gestures project={project} w={stage.w} h={stage.h} />
+          {station === 'color' && <ColorOverlay w={stage.w} h={stage.h} />}
         </div>
         {empty && (
           <div className="preview-empty">
@@ -151,10 +168,19 @@ export default function Editor() {
         )}
       </div>
 
-      <Transport playing={playing} canUndo={canUndo} canRedo={canRedo} compact={!desk && !!panel} />
-      {(desk || !panel) && <Timeline />}
-      {(desk || !panel) && <Toolbar panel={panel} />}
-      {desk ? <div className="desk-side">{panel ? side : <div className="desk-side-empty">Selecione uma ferramenta abaixo<br />ou um clipe na linha do tempo.</div>}</div> : panel && side}
+      {station === 'color' ? (
+        <>
+          <Transport playing={playing} canUndo={canUndo} canRedo={canRedo} compact />
+          <ColorStation />
+        </>
+      ) : (
+        <>
+          <Transport playing={playing} canUndo={canUndo} canRedo={canRedo} compact={!desk && !!panel} />
+          {(desk || !panel) && <Timeline />}
+          {(desk || !panel) && <Toolbar panel={panel} />}
+          {desk ? <div className="desk-side">{panel ? side : <div className="desk-side-empty">Selecione uma ferramenta abaixo<br />ou um clipe na linha do tempo.</div>}</div> : panel && side}
+        </>
+      )}
 
       {toast && <div className={`toast ${toast.kind}`} role="status">{toast.msg}</div>}
       {busy && (
@@ -170,10 +196,29 @@ export default function Editor() {
   );
 }
 
+function timecode(t: number, fps: number) {
+  const f = Math.floor(Math.max(0, t) * fps + 1e-6);
+  const ff = f % fps, s = Math.floor(f / fps);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${p(Math.floor(s / 3600))}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}:${p(ff)}`;
+}
+
 function TimeDisplay() {
   const time = useEditor((s) => s.time);
+  const fps = useEditor((s) => s.project?.fps ?? 30);
   const dur = useEditor((s) => (s.project ? projectDuration(s.project) : 0));
-  return <div className="time"><b>{formatTime(time)}</b> / {formatTime(dur)}</div>;
+  return <div className="time lcd" title={`${formatTime(time)} / ${formatTime(dur)}`}><b>{timecode(time, fps)}</b><small>{fps}p · {formatTime(dur, false)}</small></div>;
+}
+
+function StationSwitch({ station }: { station: 'edit' | 'color' }) {
+  const set = (v: 'edit' | 'color') => { const s = useEditor.getState(); s.setPlaying(false); s.setStation(v); };
+  return (
+    <div className="station-switch" role="tablist" aria-label="Estação">
+      <button role="tab" aria-selected={station === 'edit'} className={station === 'edit' ? 'on' : ''} onClick={() => set('edit')} data-testid="station-edit">Editar</button>
+      <button role="tab" aria-selected={station === 'color'} className={station === 'color' ? 'on' : ''} onClick={() => set('color')} data-testid="station-color">Cor</button>
+      <i style={{ transform: station === 'color' ? 'translateX(100%)' : 'none' }} />
+    </div>
+  );
 }
 
 function Scrub() {
@@ -216,6 +261,7 @@ function Transport({ playing, canUndo, canRedo, compact }: { playing: boolean; c
       </button>
       <button className="icon-btn step-btn" onClick={() => step(1)} aria-label="Próximo quadro" title="Próximo quadro">›</button>
       <div className="spacer" />
+      <button className="icon-btn" onClick={() => st().addMarker()} aria-label="Marcador" title="Marcador (M)"><Icon name="marker" /></button>
       <button className="icon-btn" disabled={!canUndo} onClick={() => st().undo()} aria-label="Desfazer" data-testid="undo"><Icon name="undo" /></button>
       <button className="icon-btn" disabled={!canRedo} onClick={() => st().redo()} aria-label="Refazer" data-testid="redo"><Icon name="redo" /></button>
       <button className="icon-btn" onClick={() => { const el = document.querySelector('.preview-wrap') as HTMLElement; if (document.fullscreenElement) document.exitFullscreen(); else el?.requestFullscreen?.().catch(() => {}); }} aria-label="Tela cheia"><Icon name="fullscreen" /></button>
@@ -336,6 +382,8 @@ function Gestures({ project, w, h }: { project: Project; w: number; h: number })
   }, [w, h]);
 
   const onUp = useCallback((e: React.PointerEvent) => {
+    // ignore releases of pointers that started elsewhere (e.g. on an overlay that just closed)
+    if (!pointers.current.has(e.pointerId)) return;
     pointers.current.delete(e.pointerId);
     if (pointers.current.size === 0) {
       const s = useEditor.getState();

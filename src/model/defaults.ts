@@ -1,5 +1,7 @@
 import type {
   Wheels,
+  Curves,
+  Secondary,
   Adjust, AudioOpts, Captions, CaptionStyle, ChromaKey, Clip, ClipKind, Mask, Project, TextStyle, Track, Transform,
 } from './types';
 
@@ -28,6 +30,19 @@ export const defaultAdjust = (): Adjust => ({
 });
 
 export const defaultWheels = (): Wheels => ({ lift: [0, 0, 0, 0], gamma: [0, 0, 0, 0], gain: [0, 0, 0, 0], offset: [0, 0, 0, 0] });
+
+export const defaultCurves = (): Curves => ({
+  master: [{ x: 0, y: 0 }, { x: 1, y: 1 }],
+  r: [{ x: 0, y: 0 }, { x: 1, y: 1 }],
+  g: [{ x: 0, y: 0 }, { x: 1, y: 1 }],
+  b: [{ x: 0, y: 0 }, { x: 1, y: 1 }],
+  hueSat: [], hueHue: [], hueLum: [],
+  lumSat: [{ x: 0, y: 0.5 }, { x: 1, y: 0.5 }],
+});
+export const defaultSecondary = (): Secondary => ({
+  enabled: true, hue: 0.08, hueWidth: 0.08, satLo: 0.15, satHi: 1, lumLo: 0.05, lumHi: 1, soft: 0.08,
+  hueShift: 0, sat: 0, exposure: 0, show: false,
+});
 
 export const defaultAudio = (): AudioOpts => ({
   volume: 1, muted: false, fadeIn: 0, fadeOut: 0, voiceFx: 'none', enhance: false, denoise: false, eqLow: 0, eqMid: 0, eqHigh: 0,

@@ -5,6 +5,7 @@ import type { Clip, Project } from '../model/types';
 export function clipVolumeAt(p: Project, c: Clip, t: number): number {
   const tr = trackById(p, c.trackId);
   if (c.audio.muted || tr?.muted) return 0;
+  if (tr && !tr.solo && p.tracks.some((x) => x.solo)) return 0;
   let vol = evalKeyframes(c.keyframes.volume, t - c.start, c.audio.volume);
   const lt = t - c.start;
   if (c.audio.fadeIn > 0 && lt < c.audio.fadeIn) vol *= clamp(lt / c.audio.fadeIn, 0, 1);

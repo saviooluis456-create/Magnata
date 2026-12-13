@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { ASPECTS, defaultCaptionStyle, defaultWheels, makeClip, uid } from '../model/defaults';
 import { clipEnd, clipsOnTrack, mainClips, maxClipDuration, mediaById, packMain, projectDuration } from '../model/timeline';
-import type { CaptionWord, Clip, MediaAsset, Project, Track, TrackKind } from '../model/types';
+import type { CaptionWord, Clip, EditTool, MediaAsset, Project, Track, TrackKind } from '../model/types';
 import { db } from './db';
 import { MOTION_MAP, defaultMotion } from '../engine/motion';
 
@@ -13,7 +13,26 @@ export type Panel =
   | 'animation' | 'transform' | 'mask' | 'chroma' | 'blend' | 'ai' | 'format' | 'background' | 'export' | 'textEdit'
   | 'keyframes' | 'voice' | 'color' | 'soundtrack' | 'motion' | 'motionEdit' | 'stickers' | 'overlay' | 'crop' | 'captionEdit' | 'settings' | 'record';
 
+export type Station = 'edit' | 'color';
+
 interface EditorState {
+  station: Station;
+  tool: EditTool;
+  /** before/after split (0..1), -1 = off */
+  wipe: number;
+  /** color station: next tap on the preview picks a color for the qualifier */
+  picking: boolean;
+  setStation(s: Station): void;
+  setTool(t: EditTool): void;
+  addTrack(kind: TrackKind): void;
+  toggleTrack(id: string, key: 'muted' | 'hidden' | 'locked' | 'solo'): void;
+  removeTrack(id: string): void;
+  rippleDelete(): void;
+  addMarker(): void;
+  razorAt(clipId: string, t: number): void;
+  slipClip(id: string, delta: number): void;
+  rollEdit(clipId: string, delta: number): void;
+  rippleTrim(id: string, edge: 'start' | 'end', delta: number): void;
   project: Project | null;
   past: Project[];
   future: Project[];
@@ -100,6 +119,99 @@ export const useEditor = create<EditorState>((set, get) => ({
   dirty: false,
   snap: true,
   styleClipboard: null,
+  station: 'edit',
+  tool: 'select',
+  wipe: -1,
+  picking: false,
+
+  setStation(st) { set({ station: st, panel: null, wipe: -1, picking: false }); },
+  setTool(t) { set({ tool: t }); },
+  addTrack(kind) {
+    get().edit((p) => {
+      const n = p.tracks.filter((t) => t.kind === kind).length + 1;
+      p.tracks.push({ id: uid('t'), kind, name: (kind === 'audio' ? 'A' : kind === 'text' ? 'T' : 'V') + n, muted: false, hidden: false, locked: false, keep: true });
+    });
+    get().notify('Faixa adicionada', 'ok');
+  },
+  toggleTrack(id, key) {
+    get().edit((p) => { const t = p.tracks.find((x) => x.id === id); if (t) t[key] = !t[key]; });
+  },
+  removeTrack(id) {
+    if (id === 'main') return;
+    get().edit((p) => { p.clips = p.clips.filter((c) => c.trackId !== id); p.tracks = p.tracks.filter((t) => t.id !== id); });
+  },
+  rippleDelete() {
+    const id = get().selectedId;
+    const p0 = get().project;
+    const c0 = p0?.clips.find((c) => c.id === id);
+    if (!c0) return;
+    if (isLocked(p0!, c0)) { get().notify('Faixa travada'); return; }
+    get().edit((p) => {
+      const i = p.clips.findIndex((c) => c.id === id);
+      const c = p.clips[i];
+      p.clips.splice(i, 1);
+      if (c.trackId !== 'main') for (const x of p.clips) if (x.trackId === c.trackId && x.start >= c.start) x.start -= c.duration;
+    });
+    set({ selectedId: null });
+    get().notify('Excluído e espaço fechado');
+  },
+  addMarker() {
+    const t = get().time;
+    get().edit((p) => {
+      const i = p.markers.findIndex((m) => Math.abs(m - t) < 0.05);
+      if (i >= 0) p.markers.splice(i, 1); else { p.markers.push(t); p.markers.sort((a, b) => a - b); }
+    });
+  },
+  razorAt(clipId, t) {
+    const p = get().project;
+    const c = p?.clips.find((x) => x.id === clipId);
+    if (!c) return;
+    if (isLocked(p!, c)) { get().notify('Faixa travada'); return; }
+    set({ selectedId: clipId, time: t });
+    get().splitAtPlayhead();
+  },
+  slipClip(id, delta) {
+    get().edit((p) => {
+      const c = p.clips.find((x) => x.id === id);
+      if (!c || isLocked(p, c) || !(c.kind === 'video' || c.kind === 'audio')) return;
+      const m = mediaById(p, c.mediaId);
+      const maxIn = Math.max(0, (m?.duration ?? 0) - c.duration * c.speed);
+      c.in = Math.max(0, Math.min(maxIn, c.in + delta * c.speed));
+    }, 'slip:' + id);
+  },
+  rollEdit(clipId, delta) {
+    // move the edit point between clipId and its previous neighbour on the same track
+    get().edit((p) => {
+      const c = p.clips.find((x) => x.id === clipId);
+      if (!c || isLocked(p, c)) return;
+      const prev = clipsOnTrack(p, c.trackId).filter((x) => x.id !== c.id && Math.abs(clipEnd(x) - c.start) < 0.02)[0];
+      if (!prev) return;
+      const isMedia = (x: Clip) => x.kind === 'video' || x.kind === 'audio';
+      let d = delta;
+      d = Math.min(d, c.duration - 0.1);
+      d = Math.max(d, -(prev.duration - 0.1));
+      if (isMedia(c)) d = Math.max(d, -c.in / c.speed);
+      const pm = mediaById(p, prev.mediaId);
+      d = Math.min(d, maxClipDuration(prev, pm) - prev.duration);
+      prev.duration += d;
+      if (isMedia(c)) c.in += d * c.speed;
+      c.duration -= d;
+      if (c.trackId !== 'main') c.start += d;
+    }, 'roll:' + clipId);
+  },
+  rippleTrim(id, edge, delta) {
+    get().edit((p) => {
+      const c = p.clips.find((x) => x.id === id);
+      if (!c || isLocked(p, c)) return;
+      if (c.trackId === 'main') { applyTrim(p, c, edge, delta); return; }
+      const oldStart = c.start, oldEnd = clipEnd(c), oldDur = c.duration;
+      applyTrim(p, c, edge, delta);
+      // ripple: the clip keeps its start, later clips on the track follow the change
+      if (edge === 'start') c.start = oldStart;
+      const shift = c.duration - oldDur;
+      for (const x of p.clips) if (x.trackId === c.trackId && x.id !== c.id && x.start >= oldEnd - 0.01) x.start = Math.max(0, x.start + shift);
+    }, 'rtrim:' + id + edge);
+  },
 
   patchMedia(id, patch) {
     const apply = (p: Project | null) => {
@@ -339,11 +451,13 @@ export const useEditor = create<EditorState>((set, get) => ({
   deleteSelected() {
     const id = get().selectedId;
     if (!id) return;
+    const pc = get().project?.clips.find((c) => c.id === id);
+    if (pc && isLocked(get().project!, pc)) { get().notify('Faixa travada — destrave para excluir'); return; }
     get().edit((p) => {
       const i = p.clips.findIndex((c) => c.id === id);
       if (i >= 0) p.clips.splice(i, 1);
       // drop empty non-main tracks
-      p.tracks = p.tracks.filter((t) => t.kind === 'main' || p.clips.some((c) => c.trackId === t.id));
+      p.tracks = p.tracks.filter((t) => t.kind === 'main' || t.keep || p.clips.some((c) => c.trackId === t.id));
     });
     set({ selectedId: null });
   },
@@ -385,7 +499,8 @@ export const useEditor = create<EditorState>((set, get) => ({
   moveClip(id, start, trackId) {
     get().edit((p) => {
       const c = p.clips.find((x) => x.id === id);
-      if (!c || c.trackId === 'main') return;
+      if (!c || c.trackId === 'main' || isLocked(p, c)) return;
+      if (trackId && p.tracks.find((t) => t.id === trackId)?.locked) trackId = undefined;
       const tid = trackId ?? c.trackId;
       const others = clipsOnTrack(p, tid).filter((x) => x.id !== id);
       let s = Math.max(0, start);
@@ -400,33 +515,20 @@ export const useEditor = create<EditorState>((set, get) => ({
       }
       c.trackId = tid;
       c.start = s;
-      p.tracks = p.tracks.filter((t) => t.kind === 'main' || p.clips.some((x) => x.trackId === t.id));
+      p.tracks = p.tracks.filter((t) => t.kind === 'main' || t.keep || p.clips.some((x) => x.trackId === t.id));
     }, 'move:' + id);
   },
 
   trimClip(id, edge, delta) {
     get().edit((p) => {
       const c = p.clips.find((x) => x.id === id);
-      if (!c) return;
-      const m = mediaById(p, c.mediaId);
-      const isMedia = c.kind === 'video' || c.kind === 'audio';
-      if (edge === 'start') {
-        let d = delta;
-        if (isMedia) d = Math.max(d, -c.in / c.speed);
-        d = Math.min(d, c.duration - 0.1);
-        if (c.trackId !== 'main') d = Math.max(d, -c.start);
-        if (isMedia) c.in += d * c.speed;
-        if (c.trackId !== 'main') c.start += d;
-        c.duration -= d;
-        for (const k of Object.keys(c.keyframes) as (keyof Clip['keyframes'])[]) c.keyframes[k] = c.keyframes[k]!.map((f) => ({ ...f, t: f.t - d }));
-      } else {
-        const max = maxClipDuration(c, m);
-        c.duration = Math.max(0.1, Math.min(max, c.duration + delta));
-      }
+      if (!c || isLocked(p, c)) return;
+      applyTrim(p, c, edge, delta);
     }, 'trim:' + id + edge);
   },
 
   reorderMain(id, toIndex) {
+    if (get().project?.tracks.find((t) => t.id === 'main')?.locked) { get().notify('Faixa travada'); return; }
     get().edit((p) => {
       const mains = mainClips(p);
       const from = mains.findIndex((c) => c.id === id);
@@ -447,10 +549,33 @@ export const useEditor = create<EditorState>((set, get) => ({
   },
 }));
 
+function applyTrim(p: Project, c: Clip, edge: 'start' | 'end', delta: number) {
+  const m = mediaById(p, c.mediaId);
+  const isMedia = c.kind === 'video' || c.kind === 'audio';
+  if (edge === 'start') {
+    let d = delta;
+    if (isMedia) d = Math.max(d, -c.in / c.speed);
+    d = Math.min(d, c.duration - 0.1);
+    if (c.trackId !== 'main') d = Math.max(d, -c.start);
+    if (isMedia) c.in += d * c.speed;
+    if (c.trackId !== 'main') c.start += d;
+    c.duration -= d;
+    for (const k of Object.keys(c.keyframes) as (keyof Clip['keyframes'])[]) c.keyframes[k] = c.keyframes[k]!.map((f) => ({ ...f, t: f.t - d }));
+  } else {
+    const max = maxClipDuration(c, m);
+    c.duration = Math.max(0.1, Math.min(max, c.duration + delta));
+  }
+}
+
+export function isLocked(p: Project, c: Clip): boolean {
+  return !!p.tracks.find((t) => t.id === c.trackId)?.locked;
+}
+
 function freeTrack(p: Project, kind: TrackKind, start: number, dur: number, prefer?: string): string {
   const candidates = p.tracks.filter((t) => t.kind === kind);
   if (prefer) { const pt = candidates.find((t) => t.id === prefer); if (pt) candidates.unshift(pt); }
   for (const t of candidates) {
+    if (t.locked) continue;
     const busy = p.clips.some((c) => c.trackId === t.id && start < clipEnd(c) - 0.001 && start + dur > c.start + 0.001);
     if (!busy) return t.id;
   }

@@ -5,16 +5,17 @@ import type { Project } from '../model/types';
 import { db } from '../store/db';
 import { useEditor } from '../store/editor';
 import { Icon } from './components/ui';
+import { ThemeToggle } from './theme';
 
-const FEATURES = [
-  ['🎬', 'Timeline multicamadas', 'Vídeo, sobreposições, texto e áudio ilimitados'],
-  ['💬', 'Legendas com IA', '30+ estilos animados, palavra por palavra'],
-  ['✨', '80+ efeitos', 'Glitch, VHS, luz, partículas, distorções'],
-  ['🔀', '50 transições com som', '28 efeitos sonoros sintetizados'],
-  ['🎨', 'Color grading', 'Filtros cinematográficos + 14 ajustes'],
-  ['🤖', 'Ferramentas de IA', 'Silêncios, cenas, batidas, fundo, voz'],
-  ['🔑', 'Keyframes e máscaras', 'Chroma key, mesclagem, recorte'],
-  ['🚀', 'Exportação até 4K 60fps', 'H.264, HEVC, VP9, AV1 · MP4/WebM/MOV'],
+const FEATURES: [string, string, string][] = [
+  ['#16d6f5', 'Timeline pro', 'Faixas ilimitadas, Ripple, Rolar, Deslizar, Lâmina, travas e solo'],
+  ['#0095b6', 'Estação Cor', 'Rodas, curvas, qualificador HSL, escopos e antes/depois'],
+  ['#ffc21a', 'Legendas com IA', '46 estilos animados, palavra por palavra'],
+  ['#ff8fd1', '135 efeitos', 'Glitch, VHS, CRT, luz, partículas, película'],
+  ['#ff2e88', '51 transições com som', 'Cada uma com efeito sonoro próprio'],
+  ['#39ff88', 'Estúdio de voz e trilha IA', 'Ruído, eco, loudness e música composta no aparelho'],
+  ['#8a5cff', 'Keyframes e máscaras', 'Chroma key, remover fundo, 13 mesclagens'],
+  ['#ff6b1a', 'Exportação até 4K 60', 'H.264, HEVC, VP9, AV1 · −14 LUFS'],
 ];
 
 export default function Home() {
@@ -62,11 +63,14 @@ export default function Home() {
   return (
     <div className="home">
       <div className="home-head">
-        <div className="logo"><div className="logo-mark">M</div>Magnata Studio</div>
+        <div className="logo"><div className="logo-mark">M</div><span>Magnata <em>Pro</em></span></div>
+        <ThemeToggle />
       </div>
       <div className="hero">
-        <h1>Crie vídeos incríveis</h1>
-        <p>Editor profissional completo, direto no seu celular. Tudo roda no aparelho — rápido e privado.</p>
+        <div className="hero-sun" aria-hidden="true" />
+        <div className="hero-grid" aria-hidden="true" />
+        <h1>Edite como cinema.<br />No seu bolso.</h1>
+        <p>Timeline de nível profissional, correção de cor de estúdio e IA no aparelho. Tudo roda no celular — rápido e privado.</p>
         <button className="btn primary new-btn" onClick={create} data-testid="new-project"><Icon name="plus" /> Novo projeto</button>
         <div className="aspect-row">
           {ASPECTS.slice(0, 7).map((a) => {
@@ -84,7 +88,7 @@ export default function Home() {
 
       <div className="feature-strip">
         {FEATURES.map(([icon, t, d]) => (
-          <div key={t} className="feature"><div style={{ fontSize: 20 }}>{icon}</div><b>{t}</b><span>{d}</span></div>
+          <div key={t} className="feature" style={{ ['--fc' as string]: icon }}><i className="feature-dot" /><b>{t}</b><span>{d}</span></div>
         ))}
       </div>
 

@@ -1,7 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { buildPages } from '../engine/textRender';
 import { clipEnd, mainClips, mediaById, projectDuration, snapTime } from '../model/timeline';
-import type { Clip, MediaAsset, Project, Track } from '../model/types';
+import type { Clip, EditTool, MediaAsset, Project, Track } from '../model/types';
 import { useEditor } from '../store/editor';
 import { importFiles, pickFiles } from './actions';
 import { Icon } from './components/ui';
@@ -11,6 +11,9 @@ export default function Timeline() {
   const zoom = useEditor((s) => s.zoom);
   const selectedId = useEditor((s) => s.selectedId);
   const snap = useEditor((s) => s.snap);
+  const tool = useEditor((s) => s.tool);
+  const [scrollTop, setScrollTop] = useState(0);
+  const [addOpen, setAddOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [viewW, setViewW] = useState(360);
   const programmatic = useRef(false);
@@ -42,6 +45,7 @@ export default function Timeline() {
   // scroll -> time
   const onScroll = () => {
     const el = scrollRef.current!;
+    if (el.scrollTop !== scrollTop) setScrollTop(el.scrollTop);
     if (programmatic.current) { programmatic.current = false; return; }
     const s = useEditor.getState();
     if (s.playing) s.setPlaying(false);
@@ -84,13 +88,37 @@ export default function Timeline() {
   const order: Track['kind'][] = ['video', 'text', 'audio'];
   const sortedTracks = [...tracks].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
   const tall = sortedTracks.length > 1 || project.captions.words.length > 0;
+  const mainTrack = project.tracks.find((t) => t.id === 'main');
+  const rowH = (t: Track) => (t.kind === 'audio' ? 40 : t.kind === 'text' ? 30 : 40);
+  const headers: { track: Track | null; h: number; label: string }[] = [
+    ...(mainTrack ? [{ track: mainTrack, h: 56, label: 'V1' }] : []),
+    ...sortedTracks.map((t) => ({ track: t, h: rowH(t), label: shortName(t, sortedTracks) })),
+    ...(project.captions.words.length > 0 ? [{ track: null, h: 26, label: 'LEG' }] : []),
+  ];
 
   return (
-    <div className={`timeline ${tall ? 'tall' : ''}`}>
+    <div className={`timeline ${tall ? 'tall' : ''} tool-${tool}`}>
+      <div className="tl-bar">
+      <div className="tl-modes" role="toolbar" aria-label="Ferramentas da timeline">
+        {TOOLS.map((t) => (
+          <button key={t.id} className={tool === t.id ? 'on' : ''} onClick={() => useEditor.getState().setTool(t.id)} title={`${t.label} (${t.key})`} aria-label={t.label} data-testid={`tltool-${t.id}`}>
+            <span aria-hidden="true">{t.glyph}</span>
+          </button>
+        ))}
+      </div>
+      <div className="tl-tools">
+        <button onClick={() => setAddOpen(!addOpen)} aria-label="Adicionar faixa" title="Adicionar faixa" data-testid="add-track" style={{ fontWeight: 800 }}>＋</button>
+        <button onClick={() => { const s = useEditor.getState(); s.setZoom(s.zoom / 1.5); }} aria-label="Afastar"><Icon name="zoomout" size={16} /></button>
+        <button onClick={() => useEditor.getState().zoomToFit(scrollRef.current?.clientWidth ?? 360)} aria-label="Ajustar à tela" style={{ fontSize: 11, fontWeight: 700 }}>⟷</button>
+        <button onClick={() => { const s = useEditor.getState(); s.setZoom(s.zoom * 1.5); }} aria-label="Aproximar"><Icon name="zoomin" size={16} /></button>
+        <button className={snap ? 'on' : ''} onClick={() => useEditor.setState({ snap: !snap })} aria-label="Ímã" title="Ímã (encaixe)">⋂</button>
+      </div>
+      </div>
+      <div className="tl-body">
       <div className="tl-scroll" ref={scrollRef} onScroll={onScroll} data-testid="timeline">
         <div className="tl-inner" style={{ width: innerW }} onClick={(e) => { if (e.target === e.currentTarget) useEditor.getState().select(null); }}>
           <Ruler dur={dur} zoom={zoom} offset={half} markers={project.markers} />
-          <div className="tl-row main" style={{ marginLeft: half }}>
+          <div className={`tl-row main ${mainTrack?.locked ? 'locked' : ''} ${mainTrack?.hidden ? 'hidden' : ''}`} style={{ marginLeft: half }} data-track="main" data-kind="main">
             {mains.map((c, i) => (
               <ClipView key={c.id} clip={c} project={project} zoom={zoom} selected={c.id === selectedId} index={i} mainCount={mains.length} />
             ))}
@@ -107,42 +135,65 @@ export default function Timeline() {
             </button>
           </div>
           {sortedTracks.map((t) => (
-            <div key={t.id} className={`tl-row ${t.kind === 'audio' ? '' : 'small'}`} style={{ marginLeft: half, height: t.kind === 'audio' ? 40 : t.kind === 'text' ? 30 : 40 }} data-track={t.id} data-kind={t.kind}>
+            <div key={t.id} className={`tl-row ${t.kind === 'audio' ? '' : 'small'} ${t.locked ? 'locked' : ''} ${t.hidden || t.muted ? 'hidden' : ''}`} style={{ marginLeft: half, height: rowH(t) }} data-track={t.id} data-kind={t.kind}>
               {project.clips.filter((c) => c.trackId === t.id).map((c) => (
                 <ClipView key={c.id} clip={c} project={project} zoom={zoom} selected={c.id === selectedId} />
               ))}
-              <TrackLabel track={t} />
             </div>
           ))}
           {project.captions.words.length > 0 && <CaptionRow project={project} zoom={zoom} offset={half} />}
           <div style={{ height: 12 }} />
         </div>
       </div>
-      <div className="playhead" />
-      <div className="tl-tools">
-        <button onClick={() => { const s = useEditor.getState(); s.setZoom(s.zoom / 1.5); }} aria-label="Afastar"><Icon name="zoomout" size={16} /></button>
-        <button onClick={() => useEditor.getState().zoomToFit(scrollRef.current?.clientWidth ?? 360)} aria-label="Ajustar à tela" style={{ fontSize: 11, fontWeight: 700 }}>⟷</button>
-        <button onClick={() => { const s = useEditor.getState(); s.setZoom(s.zoom * 1.5); }} aria-label="Aproximar"><Icon name="zoomin" size={16} /></button>
-        <button className={snap ? 'on' : ''} onClick={() => useEditor.setState({ snap: !snap })} aria-label="Ímã" title="Ímã (encaixe)">🧲</button>
+        <div className="playhead" />
+        <div className="tl-heads-clip">
+          <div className="tl-heads" style={{ transform: `translateY(${-scrollTop}px)` }}>
+            {headers.map((h, i) => <TrackHead key={h.track?.id ?? 'cap' + i} track={h.track} h={h.h} label={h.label} />)}
+          </div>
+        </div>
+        {addOpen && (
+          <div className="tl-addmenu" onClick={() => setAddOpen(false)}>
+            <button onClick={() => useEditor.getState().addTrack('video')}>+ Vídeo</button>
+            <button onClick={() => useEditor.getState().addTrack('text')}>+ Texto</button>
+            <button onClick={() => useEditor.getState().addTrack('audio')}>+ Áudio</button>
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
-function TrackLabel({ track }: { track: Track }) {
+const TOOLS: { id: EditTool; label: string; glyph: string; key: string }[] = [
+  { id: 'select', label: 'Seleção', glyph: '➤', key: 'V' },
+  { id: 'ripple', label: 'Ripple (aparar empurrando)', glyph: '⇤', key: 'B' },
+  { id: 'roll', label: 'Rolar corte', glyph: '⇹', key: 'N' },
+  { id: 'slip', label: 'Deslizar conteúdo (slip)', glyph: '⇆', key: 'Y' },
+  { id: 'razor', label: 'Lâmina', glyph: '✂', key: 'C' },
+];
+
+function shortName(t: Track, all: Track[]) {
+  const same = all.filter((x) => x.kind === t.kind);
+  const n = same.indexOf(t) + (t.kind === 'video' ? 2 : 1);
+  return (t.kind === 'audio' ? 'A' : t.kind === 'text' ? 'T' : 'V') + n;
+}
+
+function TrackHead({ track, h, label }: { track: Track | null; h: number; label: string }) {
   const st = useEditor.getState;
+  if (!track) return <div className="tl-head cap" style={{ height: h }}><b>{label}</b></div>;
+  const audio = track.kind === 'audio';
+  const tog = (k: 'muted' | 'hidden' | 'locked' | 'solo') => (e: React.MouseEvent) => { e.stopPropagation(); st().toggleTrack(track.id, k); };
+  const empty = !st().project!.clips.some((c) => c.trackId === track.id);
   return (
-    <div className="tl-row-label" style={{ position: 'absolute', left: -46, pointerEvents: 'auto' }}>
-      {track.kind === 'audio' && (
-        <button onClick={(e) => { e.stopPropagation(); st().edit((p) => { const t = p.tracks.find((x) => x.id === track.id)!; t.muted = !t.muted; }); }} aria-label="Silenciar faixa" style={{ opacity: 0.8 }}>
-          <Icon name={track.muted ? 'mute' : 'volume'} size={16} />
-        </button>
-      )}
-      {track.kind === 'video' && (
-        <button onClick={(e) => { e.stopPropagation(); st().edit((p) => { const t = p.tracks.find((x) => x.id === track.id)!; t.hidden = !t.hidden; }); }} aria-label="Ocultar faixa" style={{ opacity: 0.8 }}>
-          <Icon name={track.hidden ? 'eyeoff' : 'eye'} size={16} />
-        </button>
-      )}
+    <div className={`tl-head k-${track.kind} ${h < 36 ? 'slim' : ''}`} style={{ height: h }} data-testid={`head-${track.id}`}>
+      <b>{label}</b>
+      <span className="tl-head-btns">
+        {audio
+          ? <button className={track.muted ? 'off' : ''} onClick={tog('muted')} aria-label="Silenciar faixa" title="Silenciar (M)"><Icon name={track.muted ? 'mute' : 'volume'} size={13} /></button>
+          : <button className={track.hidden ? 'off' : ''} onClick={tog('hidden')} aria-label="Ocultar faixa" title="Mostrar/ocultar"><Icon name={track.hidden ? 'eyeoff' : 'eye'} size={13} /></button>}
+        {audio && <button className={track.solo ? 'solo' : ''} onClick={tog('solo')} aria-label="Solo" title="Solo">S</button>}
+        <button className={track.locked ? 'lock' : ''} onClick={tog('locked')} aria-label="Travar faixa" title="Travar" data-testid={`lock-${track.id}`}>{track.locked ? '🔒' : '🔓'}</button>
+        {empty && track.id !== 'main' && <button onClick={(e) => { e.stopPropagation(); st().removeTrack(track.id); }} aria-label="Remover faixa" title="Remover faixa">×</button>}
+      </span>
     </div>
   );
 }
@@ -186,7 +237,7 @@ function CaptionRow({ project, zoom, offset }: { project: Project; zoom: number;
 
 // ------------------------------------------------------------------ clip view
 interface DragState {
-  mode: 'move' | 'trimL' | 'trimR' | 'reorder';
+  mode: 'move' | 'trimL' | 'trimR' | 'reorder' | 'slip';
   startX: number;
   startY: number;
   lastX: number;
@@ -199,6 +250,7 @@ const ClipView = memo(function ClipView({ clip, project, zoom, selected, index, 
   const m = mediaById(project, clip.mediaId);
   const isMain = clip.trackId === 'main';
   const ref = useRef<HTMLDivElement>(null);
+  const tool = useEditor((s) => s.tool);
   const drag = useRef<DragState | null>(null);
   const lp = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [ghost, setGhost] = useState<number | null>(null);
@@ -217,6 +269,20 @@ const ClipView = memo(function ClipView({ clip, project, zoom, selected, index, 
     e.stopPropagation();
     const s = useEditor.getState();
     if (s.playing) s.setPlaying(false);
+    if (s.tool === 'razor' && mode === 'move') {
+      const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+      const t = clip.start + (e.clientX - r.left) / s.zoom;
+      const pts = snapPoints();
+      s.razorAt(clip.id, s.snap ? snapTime(t, pts, 8 / s.zoom) : t);
+      navigator.vibrate?.(10);
+      return;
+    }
+    if (s.tool === 'slip' && mode === 'move' && (clip.kind === 'video' || clip.kind === 'audio')) {
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+      drag.current = { mode: 'slip', startX: e.clientX, startY: e.clientY, lastX: e.clientX, origStart: clip.start, pointerId: e.pointerId, moved: false };
+      s.select(clip.id);
+      return;
+    }
     drag.current = { mode, startX: e.clientX, startY: e.clientY, lastX: e.clientX, origStart: clip.start, pointerId: e.pointerId, moved: false };
     if (mode !== 'move') (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     else if (selected && !isMain) (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -242,10 +308,25 @@ const ClipView = memo(function ClipView({ clip, project, zoom, selected, index, 
     }
     const s = useEditor.getState();
     if (d.mode === 'reorder') { e.preventDefault(); setGhost(dx); return; }
+    if (d.mode === 'slip') {
+      const delta = (e.clientX - d.lastX) / s.zoom;
+      d.lastX = e.clientX;
+      if (delta !== 0) s.slipClip(clip.id, -delta);
+      return;
+    }
     if (d.mode === 'trimL' || d.mode === 'trimR') {
       const delta = (e.clientX - d.lastX) / s.zoom;
       d.lastX = e.clientX;
-      if (delta !== 0) s.trimClip(clip.id, d.mode === 'trimL' ? 'start' : 'end', delta);
+      if (delta === 0) return;
+      const edge = d.mode === 'trimL' ? 'start' : 'end';
+      if (s.tool === 'roll') {
+        if (edge === 'start') s.rollEdit(clip.id, delta);
+        else {
+          const next = s.project!.clips.find((x) => x.trackId === clip.trackId && x.id !== clip.id && Math.abs(x.start - clipEnd(clip)) < 0.02);
+          if (next) s.rollEdit(next.id, delta); else s.trimClip(clip.id, edge, delta);
+        }
+      } else if (s.tool === 'ripple') s.rippleTrim(clip.id, edge, delta);
+      else s.trimClip(clip.id, edge, delta);
       return;
     }
     if (d.mode === 'move' && selected && !isMain && d.moved) {
@@ -279,6 +360,7 @@ const ClipView = memo(function ClipView({ clip, project, zoom, selected, index, 
       return;
     }
     if (!d.moved && d.mode === 'move') s.select(selected ? clip.id : clip.id);
+    if (d.mode === 'slip' && d.moved) s.notify('Conteúdo deslizado (slip)');
   };
 
   const thumbs = m?.thumbs ?? (m?.thumb ? [m.thumb] : []);
@@ -298,7 +380,7 @@ const ClipView = memo(function ClipView({ clip, project, zoom, selected, index, 
     <div
       ref={ref}
       className={`clip ${clip.kind} ${selected ? 'sel' : ''} ${ghost !== null ? 'drag-ghost' : ''}`}
-      style={{ left, width, transform: ghost !== null ? `translateX(${ghost}px) translateY(-6px) scale(0.92)` : undefined, touchAction: selected && !isMain ? 'none' : 'pan-x pan-y' }}
+      style={{ left, width, transform: ghost !== null ? `translateX(${ghost}px) translateY(-6px) scale(0.92)` : undefined, touchAction: (selected && !isMain) || tool === 'slip' ? 'none' : 'pan-x pan-y' }}
       onPointerDown={(e) => onDown(e, 'move')}
       onPointerMove={onMove}
       onPointerUp={onUp}

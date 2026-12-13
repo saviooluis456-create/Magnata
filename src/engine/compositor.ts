@@ -4,6 +4,7 @@ import { animatedState } from './animations';
 import { EFFECT_MAP } from './effects';
 import { LOOK_MAP } from './filters';
 import { getLut } from './lut';
+import { curvesTexture, isIdentity } from './curves';
 import { drawMotion } from './motion';
 import { FBO, GLSL_COMMON, Program, VS_FS, VS_QUAD, createTexture, hexToRgb, mat3, type GL } from './gl';
 import { drawCaptions, makeCanvas, renderText } from './textRender';
@@ -53,6 +54,12 @@ uniform vec4 u_lift;
 uniform vec4 u_gamma;
 uniform vec4 u_gain;
 uniform vec4 u_offset;
+uniform sampler2D u_curves;
+uniform float u_curvesOn;
+uniform vec4 u_q1; // enabled hue hueWidth soft
+uniform vec4 u_q2; // satLo satHi lumLo lumHi
+uniform vec4 u_q3; // hueShift sat exposure show
+uniform float u_wipe; // pixels; < 0 = off (left side shows ungraded)
 varying vec2 v_uv;
 
 vec3 applyLut(vec3 c){
@@ -76,6 +83,31 @@ vec3 wheels(vec3 c){
   c = c * G + L * (1.0 - c);
   c = pow(max(c, 0.0), 1.0 / M);
   return c + u_offset.rgb * 0.15 + u_offset.a * 0.15;
+}
+
+vec3 applyCurves(vec3 c){
+  c = clamp(c, 0.0, 1.0);
+  const float S = 255.0 / 256.0; const float O = 0.5 / 256.0;
+  c = vec3(texture2D(u_curves, vec2(c.r * S + O, 0.25)).r, texture2D(u_curves, vec2(c.g * S + O, 0.25)).g, texture2D(u_curves, vec2(c.b * S + O, 0.25)).b);
+  vec3 hsv = rgb2hsv(c);
+  vec4 h = texture2D(u_curves, vec2(hsv.x * S + O, 0.75));
+  float ls = texture2D(u_curves, vec2(luma(c) * S + O, 0.75)).a;
+  float sat0 = hsv.y;
+  hsv.x = fract(hsv.x + (h.g - 0.5));
+  hsv.y = clamp(hsv.y * h.r * 2.0 * ls * 2.0, 0.0, 1.0);
+  vec3 r = hsv2rgb(hsv);
+  return r + (h.b - 0.5) * 0.8 * sat0;
+}
+
+float qualify(vec3 c){
+  vec3 hsv = rgb2hsv(clamp(c, 0.0, 1.0));
+  float s = u_q1.w + 0.001;
+  float dh = abs(fract(hsv.x - u_q1.y + 0.5) - 0.5);
+  float k = 1.0 - smoothstep(u_q1.z, u_q1.z + s, dh);
+  k *= smoothstep(u_q2.x - s, u_q2.x, hsv.y) * (1.0 - smoothstep(u_q2.y, u_q2.y + s, hsv.y));
+  float l = luma(c);
+  k *= smoothstep(u_q2.z - s, u_q2.z, l) * (1.0 - smoothstep(u_q2.w, u_q2.w + s, l));
+  return k;
 }
 
 vec3 hueShift(vec3 c, float h){
@@ -149,6 +181,7 @@ void main(){
     float m = texture2D(u_seg, suv).r;
     a *= smoothstep(0.35, 0.65, m);
   }
+  vec3 orig = c;
   if (u_lutAmt > 0.0) c = mix(c, applyLut(c), u_lutAmt);
   c = wheels(c);
   c = grade(c, u_adj1.x, u_adj1.y, u_adj1.z, u_adj1.w, u_adj2.x, u_adj2.y, u_adj2.z, u_adj2.w, u_adj3.x, u_adj3.y, u_adj3.z);
@@ -162,6 +195,17 @@ void main(){
     g += u_lookSh * (1.0 - smoothstep(0.0, 0.6, l)) + u_lookHi * smoothstep(0.4, 1.0, l);
     c = mix(c, g, u_lookAmt);
   }
+  if (u_curvesOn > 0.5) c = applyCurves(c);
+  if (u_q1.x > 0.5) {
+    float k = qualify(c);
+    vec3 hsv = rgb2hsv(clamp(c, 0.0, 1.0));
+    hsv.x = fract(hsv.x + u_q3.x);
+    hsv.y = clamp(hsv.y * (1.0 + u_q3.y), 0.0, 1.0);
+    vec3 q = hsv2rgb(hsv) * pow(2.0, u_q3.z * 1.5);
+    c = mix(c, q, k);
+    if (u_q3.w > 0.5) c = mix(vec3(luma(c) * 0.35 + 0.08), c, k);
+  }
+  if (u_wipe >= 0.0 && gl_FragCoord.x < u_wipe) c = orig;
   if (u_adj3.w != 0.0) {
     vec2 v = uv - 0.5;
     float vig = smoothstep(0.25, 0.85, length(v) * 1.2);
@@ -264,6 +308,11 @@ export class Compositor {
   private frameNo = 0;
   private dummy!: WebGLTexture;
   private lutTex = new Map<string, WebGLTexture>();
+  private curveTex = new Map<string, { tex: WebGLTexture; key: string }>();
+  /** before/after split position (0..1 of width); < 0 = off. Preview only. */
+  wipe = -1;
+  /** called after each rendered frame (scopes) */
+  onFrame?: () => void;
   private motionCanvases = new Map<string, HTMLCanvasElement | OffscreenCanvas>();
   lost = false;
   onLost?: () => void;
@@ -310,6 +359,7 @@ export class Compositor {
     this.effectProgs.clear();
     this.transProgs.clear();
     this.lutTex.clear();
+    this.curveTex.clear();
   }
 
   resize(w: number, h: number) {
@@ -495,10 +545,27 @@ export class Compositor {
     return { tex: t, size: d.size };
   }
 
+  private curvesTexture(id: string, cv: NonNullable<Clip['curves']>): WebGLTexture | null {
+    if (isIdentity(cv)) return null;
+    const key = JSON.stringify(cv);
+    let e = this.curveTex.get(id);
+    if (e && e.key === key) return e.tex;
+    const gl = this.gl;
+    if (!e) { e = { tex: createTexture(gl), key: '' }; this.curveTex.set(id, e); }
+    gl.bindTexture(gl.TEXTURE_2D, e.tex);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, curvesTexture(cv));
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    e.key = key;
+    return e.tex;
+  }
+
   /** Neutral values for color uniforms (used by internal passes that reuse the layer shader). */
   private neutralColor(P: Program) {
     P.f1('u_lutAmt', 0).f4('u_lift', 0, 0, 0, 0).f4('u_gamma', 0, 0, 0, 0).f4('u_gain', 0, 0, 0, 0).f4('u_offset', 0, 0, 0, 0).i1('u_lut', 2);
+    P.i1('u_curves', 3).f1('u_curvesOn', 0).f4('u_q1', 0, 0, 0, 0).f1('u_wipe', -1);
     this.bindTex(2, this.dummy);
+    this.bindTex(3, this.dummy);
   }
 
   /** Renders a clip with color/effects into a layer FBO. Returns the FBO containing the result (or null). */
@@ -548,6 +615,15 @@ export class Compositor {
     const wh = c.wheels;
     if (wh) { P.f4('u_lift', ...wh.lift).f4('u_gamma', ...wh.gamma).f4('u_gain', ...wh.gain).f4('u_offset', ...(wh.offset ?? [0, 0, 0, 0])); }
     else P.f4('u_lift', 0, 0, 0, 0).f4('u_gamma', 0, 0, 0, 0).f4('u_gain', 0, 0, 0, 0).f4('u_offset', 0, 0, 0, 0);
+    P.i1('u_curves', 3);
+    const ct = c.curves ? this.curvesTexture(c.id, c.curves) : null;
+    if (ct) { this.bindTex(3, ct); P.f1('u_curvesOn', 1); } else { this.bindTex(3, this.dummy); P.f1('u_curvesOn', 0); }
+    const q = c.secondary;
+    if (q && q.enabled) {
+      P.f4('u_q1', 1, q.hue, q.hueWidth, q.soft).f4('u_q2', q.satLo, q.satHi, q.lumLo, q.lumHi)
+        .f4('u_q3', q.hueShift, q.sat, q.exposure, q.show && quality === 'preview' ? 1 : 0);
+    } else P.f4('u_q1', 0, 0, 0, 0);
+    P.f1('u_wipe', quality === 'preview' && this.wipe >= 0 ? this.wipe * this.W : -1);
     if (src) this.bindTex(0, src.entry.tex);
     const ch = c.chroma;
     P.f4('u_chroma', ch.enabled ? 1 : 0, ch.similarity, ch.smoothness, ch.spill);
@@ -697,6 +773,7 @@ export class Compositor {
 
     this.copy(acc.a, null);
     this.gcTextures();
+    if (quality === 'preview') this.onFrame?.();
   }
 
   /** Read current frame as a Blob (PNG/JPEG) */

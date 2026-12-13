@@ -3,6 +3,10 @@ import { createRoot } from 'react-dom/client';
 import App from './ui/App';
 import { injectFonts } from './engine/fonts';
 import './styles.css';
+import './glass.css';
+import { initTheme } from './ui/theme';
+
+initTheme();
 
 injectFonts();
 
