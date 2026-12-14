@@ -5,3 +5,4 @@ test-results
 tests/fixtures/
 tests/out
 Magnata-Setup-*.exe
+magnata-update-*.json
