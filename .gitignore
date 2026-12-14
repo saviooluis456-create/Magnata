@@ -4,3 +4,4 @@ test-results
 *.log
 tests/fixtures/
 tests/out
+Magnata-Setup-*.exe
