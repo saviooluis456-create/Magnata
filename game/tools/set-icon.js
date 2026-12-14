@@ -1,0 +1,11 @@
+const fs = require('fs'); const path = require('path').join(__dirname, '..') + '/';
+const ResEdit = require(path + 'node_modules/resedit');
+const exe = ResEdit.NtExecutable.from(fs.readFileSync(path + 'release/win-unpacked/Magnata.exe'));
+const res = ResEdit.NtExecutableResource.from(exe);
+const ico = ResEdit.Data.IconFile.from(fs.readFileSync(path + 'build/icon.ico'));
+ResEdit.Resource.IconGroupEntry.replaceIconsForResource(res.entries, 1, 1033, ico.icons.map(i => i.data));
+const vi = ResEdit.Resource.VersionInfo.fromEntries(res.entries)[0];
+vi.setStringValues({ lang: 1033, codepage: 1200 }, { ProductName: 'Magnata', FileDescription: 'Magnata', CompanyName: 'Magnata', OriginalFilename: 'Magnata.exe', InternalName: 'Magnata' });
+const v = require(path + 'package.json').version.split('.').map(Number); vi.setFileVersion(v[0], v[1], v[2], 0); vi.setProductVersion(v[0], v[1], v[2], 0); vi.outputToResourceEntries(res.entries);
+res.outputResource(exe); fs.writeFileSync(path + 'release/win-unpacked/Magnata.exe', Buffer.from(exe.generate()));
+console.log('ok');

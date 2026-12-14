@@ -1,12 +1,15 @@
 Unicode true
+!ifndef VERSION
+  !define VERSION "1.1.0"
+!endif
 SetCompressor /SOLID lzma
 !include "MUI2.nsh"
 Name "Magnata"
-OutFile "..\release\Magnata-Setup-1.0.0.exe"
+OutFile "..\release\Magnata-Setup-${VERSION}.exe"
 InstallDir "$LOCALAPPDATA\Programs\Magnata"
 InstallDirRegKey HKCU "Software\Magnata" "InstallDir"
 RequestExecutionLevel user
-BrandingText "Magnata 1.0"
+BrandingText "Magnata ${VERSION}"
 !define MUI_ICON "..\build\icon.ico"
 !define MUI_UNICON "..\build\icon.ico"
 !define MUI_ABORTWARNING
@@ -20,11 +23,11 @@ BrandingText "Magnata 1.0"
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "PortugueseBR"
-VIProductVersion "1.0.0.0"
+VIProductVersion "${VERSION}.0"
 VIAddVersionKey /LANG=${LANG_PORTUGUESEBR} "ProductName" "Magnata"
 VIAddVersionKey /LANG=${LANG_PORTUGUESEBR} "FileDescription" "Instalador do Magnata"
-VIAddVersionKey /LANG=${LANG_PORTUGUESEBR} "FileVersion" "1.0.0"
-VIAddVersionKey /LANG=${LANG_PORTUGUESEBR} "ProductVersion" "1.0.0"
+VIAddVersionKey /LANG=${LANG_PORTUGUESEBR} "FileVersion" "${VERSION}"
+VIAddVersionKey /LANG=${LANG_PORTUGUESEBR} "ProductVersion" "${VERSION}"
 VIAddVersionKey /LANG=${LANG_PORTUGUESEBR} "LegalCopyright" "Uso pessoal"
 
 Section "Magnata" SecMain
@@ -40,7 +43,7 @@ Section "Magnata" SecMain
   !define UK "Software\Microsoft\Windows\CurrentVersion\Uninstall\Magnata"
   WriteRegStr HKCU "${UK}" "DisplayName" "Magnata"
   WriteRegStr HKCU "${UK}" "DisplayIcon" "$INSTDIR\Magnata.exe"
-  WriteRegStr HKCU "${UK}" "DisplayVersion" "1.0.0"
+  WriteRegStr HKCU "${UK}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${UK}" "Publisher" "Magnata"
   WriteRegStr HKCU "${UK}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UK}" "UninstallString" '"$INSTDIR\Desinstalar Magnata.exe"'

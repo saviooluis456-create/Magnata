@@ -27,6 +27,8 @@ UI.Start = {
         <div class="row wrap mt" style="gap:8px"><span class="chip">🎬 ${U.num(E.realFilms().length)} filmes reais</span><span class="chip">⭐ ${U.num(200000 + D.PEOPLE_RAW.trim().split('\n').length)} profissionais</span><span class="chip">📺 ${D.RIVAL_SHOWS.length + E.NOVELAS.length} programas e novelas reais</span><span class="chip">🌎 8 países jogáveis</span><span class="chip">🏆 ${D.AWARDS.length + D.FESTIVALS.length} premiações e festivais</span></div></div>
       </div>
       <div class="r">
+        <div class="row" style="justify-content:flex-end;margin-bottom:10px"><button class="btn sm ghost" id="updVer" data-a="updCheck" title="Procurar atualização">🔄 v${h(UI.VERSION)} · Atualizações</button></div>
+        <div id="updBanner">${UI.Upd.bannerHTML()}</div>
         <div class="tabs"><button class="${tab === 'new' ? 'on' : ''}" data-a="stTab" data-v="new">Novo jogo</button><button class="${tab === 'load' ? 'on' : ''}" data-a="stTab" data-v="load">Carregar (${this.saves.length})</button></div>
         ${tab === 'load' ? this.loadHTML() : `
         <div class="card glow">

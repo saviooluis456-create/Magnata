@@ -333,6 +333,7 @@ S.news = (pr) => {
 
 // ---------- ajustes ----------
 S.settings = () => `${head('Ajustes', 'Visual, salvamento e dados.')}
+  <div class="card glow" style="margin-bottom:16px"><h3>🔄 Atualizações</h3><div class="row between wrap"><div><div>Versão instalada: <b>${h(UI.VERSION)}</b></div><div class="small muted">${UI.Upd.avail ? `<span class="good">Nova versão ${h(UI.Upd.avail.latest)} disponível!</span>` : 'O jogo procura novas versões sempre que é aberto.'}</div></div><button class="btn pri" data-a="updCheck">Procurar atualização</button></div></div>
   <div class="grid g2"><div class="card"><h3>🎨 Tema</h3><div class="row wrap">${D.THEMES.map(t => `<div class="themeopt ${G.settings.theme === t.id ? 'on' : ''}" data-a="setTheme" data-v="${t.id}" style="background:${t.bg};min-width:110px"><div class="row" style="gap:4px"><i style="width:16px;height:16px;border-radius:5px;background:${t.accent}"></i><i style="width:16px;height:16px;border-radius:5px;background:${t.accent2}"></i></div><div class="small" style="color:${t.text};margin-top:6px;font-weight:700">${t.name}</div></div>`).join('')}</div>
     <label class="row mt"><input type="checkbox" ${G.settings.reduceMotion ? 'checked' : ''} data-i="setChk" data-k="reduceMotion"> Reduzir animações</label>
     <label class="row mt8"><input type="checkbox" ${G.settings.pauseOnDecision !== false ? 'checked' : ''} data-i="setChk" data-k="pauseOnDecision"> Pausar ao surgir decisão (no modo Tocar)</label>

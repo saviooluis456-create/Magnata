@@ -1,7 +1,7 @@
 {
   "name": "magnata",
   "productName": "Magnata",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Magnata - simulador de magnata do entretenimento",
   "main": "main.js",
   "author": "Savio",

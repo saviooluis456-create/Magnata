@@ -132,7 +132,7 @@ UI.renderSide = () => {
   el.innerHTML = `<div class="brand">${UI.logo(G.company, 40)}<div class="grow"><div class="nm">${h(G.company.name)}</div><div class="sub">${D.MODES.find(m => m.id === G.mode).name} · ${UI.flag(G.country)}</div></div></div>
   <button class="btn pri" style="margin:0 4px 10px" data-a="newProject">＋ Nova produção</button>
   ${UI.NAV().map(([id, ic, name]) => `<div class="nav ${UI.screen === id ? 'on' : ''}" data-a="go" data-s="${id}"><span class="ic">${ic}</span>${name}${id === 'dash' && dec ? `<span class="badge">${dec}</span>` : ''}${id === 'pitches' && G.pitches.length ? `<span class="badge" style="background:var(--accent)">${G.pitches.length}</span>` : ''}</div>`).join('')}
-  <div class="grow"></div><div class="faint tiny" style="padding:10px">Magnata 1.0 · F11 tela cheia</div>`;
+  <div class="grow"></div><div class="faint tiny" style="padding:10px">Magnata ${h(UI.VERSION)} · F11 tela cheia</div>`;
 };
 UI.renderTop = () => {
   const el = UI.$('#top'); if (!el) return;
