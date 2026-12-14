@@ -1,0 +1,9 @@
+{
+  "version": "1.1.1",
+  "name": "Magnata 1.1.1",
+  "date": "2026-12-14T23:42:34.902Z",
+  "shell": 1,
+  "notes": "- Atualizações agora vêm direto do repositório do jogo (não precisa mais de Release no GitHub).\n- Botão de atualização em Ajustes → Atualizações e na tela inicial; o jogo também procura sozinho ao abrir.\n- Janelas não piscam mais a cada clique.\n- Quando falta caixa para o marketing, uma distribuidora pode financiar a campanha.",
+  "patch": "updates/magnata-update-1.1.1.json",
+  "patchSize": 1415748
+}

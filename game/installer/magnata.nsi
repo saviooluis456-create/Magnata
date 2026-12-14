@@ -1,6 +1,6 @@
 Unicode true
 !ifndef VERSION
-  !define VERSION "1.1.0"
+  !define VERSION "1.1.1"
 !endif
 SetCompressor /SOLID lzma
 !include "MUI2.nsh"
