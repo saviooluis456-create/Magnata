@@ -2,7 +2,13 @@ import json, sys, os
 from PIL import Image
 jobs = json.load(open(sys.argv[1]))
 for j in jobs:
-    p = j['png']; im = Image.open(p).convert('RGBA')
+    p = j['png']
+    if j.get('stitch'):
+        fs = sorted(os.listdir(j['stitch'])); ims = [Image.open(os.path.join(j['stitch'], f)) for f in fs]
+        out = Image.new('RGBA', (sum(i.width for i in ims), ims[0].height)); x = 0
+        for i in ims: out.paste(i, (x, 0)); x += i.width
+        out.save(p); continue
+    im = Image.open(p).convert('RGBA')
     if j.get('slices'):
         n = j['slices']; W, H = im.size; w = W // n
         d = os.path.splitext(p)[0] + '_slides'; os.makedirs(d, exist_ok=True)

@@ -17,8 +17,17 @@ const OUT = process.argv[2]; const ONLY = process.argv[3];
       fs.mkdirSync(dir, { recursive: true });
       const base = t.id + (v.suffix ? '__' + v.suffix : '');
       const png = path.join(dir, base + '.png');
-      await k.render(svg, t.w, t.h, png);
-      jobs.push({ png, trim: t.trim, lt: t.cat === 'lt', slices: t.slices });
+      if (t.slices) { // renderiza cada página separada (evita imagem gigante) e o pós-processo costura o panorama
+        const sw = t.w / t.slices, sd = png.replace(/\.png$/, '_slides'); fs.mkdirSync(sd, { recursive: true });
+        for (let i = 0; i < t.slices; i++) {
+          const part = svg.replace(/^<svg([^>]*?) width="\d+" height="\d+" viewBox="[^"]*"/, `<svg$1 width="${sw}" height="${t.h}" viewBox="${i * sw} 0 ${sw} ${t.h}"`);
+          await k.render(part, sw, t.h, path.join(sd, `slide_${String(i + 1).padStart(2, '0')}.png`));
+        }
+        jobs.push({ png, stitch: sd, n: t.slices });
+      } else {
+        await k.render(svg, t.w, t.h, png);
+        jobs.push({ png, trim: t.trim, lt: t.cat === 'lt', slices: t.slices });
+      }
       if (v === vars[0]) { const sd = path.join(OUT, '_Vetores_SVG_editaveis', cats[t.cat]); fs.mkdirSync(sd, { recursive: true }); fs.writeFileSync(path.join(sd, t.id + '.svg'), svg); }
     }
     process.stdout.write('.');

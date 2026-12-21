@@ -4,7 +4,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 let DL = null;
 (async () => { try { DL = await window.claude?.use?.('downloads'); } catch (e) { DL = null; } })();
 
-const ORDER = ['frame', 'grid', 'tema', 'lt', 'reels', 'feed', 'ready', 'text', 'el', 'logo', 'hl', 'vin'];
+const ORDER = ['frame', 'grid', 'tema', 'pano', 'lt', 'reels', 'feed', 'ready', 'text', 'el', 'logo', 'hl', 'vin'];
 const LABEL = Object.assign({}, K.CAT_LABEL, { vin: 'Vinheta animada' });
 const VIN = [
   { file: 'vinheta/vinheta_story_9x16_1080p.mp4', name: 'Vinheta story 9:16', out: 'Vinheta_Natal_Creche_Gilmar_Ribeiro_story_9x16.mp4' },
@@ -13,8 +13,9 @@ const VIN = [
 const S = { cat: 'frame', t: null, vals: {}, slots: [], queue: null, ov: null, ovKey: '', ps: 0.6, raf: 0 };
 
 // ───────── util de SVG/raster ─────────
-function svgFor(t, vals, s, under) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(t.w * s)}" height="${Math.round(t.h * s)}" viewBox="0 0 ${t.w} ${t.h}">${under || ''}${t.svg(vals)}</svg>`;
+function svgFor(t, vals, s, under, vb) { // vb = {x, w}: recorte de uma faixa (páginas de carrossel)
+  const x = vb ? vb.x : 0, w = vb ? vb.w : t.w;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(w * s)}" height="${Math.round(t.h * s)}" viewBox="${x} 0 ${w} ${t.h}">${under || ''}${t.svg(vals)}</svg>`;
 }
 function raster(svg) {
   return new Promise((ok, no) => {
@@ -35,8 +36,8 @@ const io = new IntersectionObserver((es) => es.forEach((en) => {
   if (!en.isIntersecting) return; io.unobserve(en.target);
   const t = K.TEMPLATES.find((x) => x.id === en.target.dataset.id); if (!t) return;
   const ph = t.slots.map((s) => s.shape === 'circle' ? `<circle cx="${s.x + s.w / 2}" cy="${s.y + s.h / 2}" r="${s.w / 2}" fill="#d9cfe3"/>` : `<rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" fill="#d9cfe3" transform="rotate(${s.rot || 0} ${s.x + s.w / 2} ${s.y + s.h / 2})"/>`).join('');
-  const sc = 320 / Math.max(t.w, t.h);
-  const url = URL.createObjectURL(new Blob([svgFor(t, defaults(t), sc, ph)], { type: 'image/svg+xml' }));
+  const vb = t.slices > 3 ? { x: 0, w: 2 * t.w / t.slices } : null; const sc = 320 / Math.max(vb ? vb.w : t.w, t.h);
+  const url = URL.createObjectURL(new Blob([svgFor(t, defaults(t), sc, ph, vb)], { type: 'image/svg+xml' }));
   en.target.innerHTML = `<img alt="" src="${url}">`;
 }), { rootMargin: '300px' });
 
@@ -51,8 +52,8 @@ function gallery() {
   const list = K.TEMPLATES.filter((t) => t.cat === S.cat);
   g.innerHTML = list.map((t) => {
     const n = slotsOf(t).filter((s) => !s.opt).length;
-    const info = n ? `${n} foto${n > 1 ? 's' : ''} ou vídeo${n > 1 ? 's' : ''}` : (t.cat === 'lt' ? 'Sem fundo · pode pôr vídeo atrás' : 'Arte sem fundo');
-    return `<button class="tpl" data-t="${t.id}"><span class="th" data-id="${t.id}" style="aspect-ratio:${t.w}/${t.h > t.w * 1.4 ? t.h : Math.max(t.h, t.w * 0.75)}"></span><b>${esc(t.name.replace(/^.*?· /, ''))}</b><small>${info}</small></button>`;
+    const info = t.slices > 3 ? `${t.slices} páginas · ${n} fotos` : n ? `${n} foto${n > 1 ? 's' : ''} ou vídeo${n > 1 ? 's' : ''}` : (t.cat === 'lt' ? 'Sem fundo · pode pôr vídeo atrás' : 'Arte sem fundo');
+    return `<button class="tpl" data-t="${t.id}"><span class="th" data-id="${t.id}" style="aspect-ratio:${t.slices > 3 ? `${2 * t.w / t.slices}/${t.h}` : `${t.w}/${t.h > t.w * 1.4 ? t.h : Math.max(t.h, t.w * 0.75)}`}"></span><b>${esc(t.name.replace(/^.*?· /, ''))}</b><small>${info}</small></button>`;
   }).join('');
   g.querySelectorAll('.th').forEach((el) => io.observe(el));
 }
@@ -157,7 +158,7 @@ function drawSlots(ctx, s, media, placeholder) {
     ctx.restore();
   });
 }
-function size() { const t = S.t; S.ps = Math.min(1, 720 / Math.max(t.w, t.h * 0.75)); const c = $('cv'); c.width = Math.round(t.w * S.ps); c.height = Math.round(t.h * S.ps); }
+function size() { const t = S.t; S.ps = t.slices > 3 ? 520 / t.h : Math.min(1, 720 / Math.max(t.w, t.h * 0.75)); document.querySelector('.stage').classList.toggle('pano', t.slices > 3); $('cvh').textContent = t.slices > 3 ? `Deslize para ver as ${t.slices} páginas · arraste a foto para enquadrar` : 'Arraste a foto para enquadrar · use o controle de zoom ao lado'; const c = $('cv'); c.width = Math.round(t.w * S.ps); c.height = Math.round(t.h * S.ps); }
 async function overlay(s) { return raster(svgFor(S.t, S.vals, s)); }
 async function draw() {
   if (!S.t) return; cancelAnimationFrame(S.raf);
@@ -215,14 +216,21 @@ function addResult(name, blob) {
 }
 
 async function exportImage(media, tag) {
-  const t = S.t, s = +$('q').value; const c = document.createElement('canvas'); c.width = Math.round(t.w * s); c.height = Math.round(t.h * s);
+  const t = S.t, s = +$('q').value;
+  if (t.slices) { // cada página é montada separada: qualidade máxima sem estourar a memória do celular
+    const sw = t.w / t.slices;
+    for (let i = 0; i < t.slices; i++) {
+      status(`Montando página ${i + 1} de ${t.slices}…`); prog(i / t.slices);
+      const o = document.createElement('canvas'); o.width = Math.round(sw * s); o.height = Math.round(t.h * s); const x = o.getContext('2d'); x.imageSmoothingQuality = 'high';
+      x.translate(-i * sw * s, 0); drawSlots(x, s, media, false); x.setTransform(1, 0, 0, 1, 0, 0);
+      x.drawImage(await raster(svgFor(t, S.vals, s, '', { x: i * sw, w: sw })), 0, 0, o.width, o.height);
+      await save(`${base()}${tag}_pagina${String(i + 1).padStart(2, '0')}.png`, await toBlob(o));
+    }
+    prog(1); return;
+  }
+  const c = document.createElement('canvas'); c.width = Math.round(t.w * s); c.height = Math.round(t.h * s);
   const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high'; drawSlots(ctx, s, media, false); ctx.drawImage(await overlay(s), 0, 0, c.width, c.height);
   const empty = !media.some(Boolean);
-  if (t.slices) {
-    const w = c.width / t.slices;
-    for (let i = 0; i < t.slices; i++) { const o = document.createElement('canvas'); o.width = w; o.height = c.height; o.getContext('2d').drawImage(c, -i * w, 0); await save(`${base()}${tag}_slide${i + 1}.png`, await toBlob(o)); }
-    return;
-  }
   const out = (t.trim && empty) ? trimCanvas(c) : c;
   await save(`${base()}${tag}${empty && !t.slots.length ? '_sem_fundo' : ''}.png`, await toBlob(out));
 }
@@ -266,7 +274,7 @@ async function exportVideo(media, tag) {
 }
 
 async function run(media, tag) {
-  if (media.some((m) => m && m.type === 'video')) await exportVideo(media, tag); else await exportImage(media, tag);
+  if (!S.t.slices && media.some((m) => m && m.type === 'video')) await exportVideo(media, tag); else await exportImage(media, tag);
 }
 $('go').onclick = async () => {
   const b = $('go'); b.disabled = true; prog(0);

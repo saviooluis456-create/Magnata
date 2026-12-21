@@ -15,12 +15,12 @@
   const CATS = {
     logo: '01_Logo_Natalino', lt: '03_Lower_Thirds', frame: '04_Molduras_Stories', grid: '05_Grades_Stories',
     ready: '06_Stories_Prontos', feed: '07_Feed_Carrossel', reels: '08_Capas_Reels', text: '09_Stickers_Textos',
-    el: '10_Elementos_Natalinos', hl: '11_Capas_Destaques', tema: '13_Temas_da_Festa',
+    el: '10_Elementos_Natalinos', hl: '11_Capas_Destaques', tema: '13_Temas_da_Festa', pano: '14_Carrosseis_Panoramicos',
   };
   K.CATS = CATS;
   K.CAT_LABEL = {
     logo: 'Logo natalino', lt: 'Lower thirds (nome)', frame: 'Molduras de story', grid: 'Grades de fotos', ready: 'Stories prontos',
-    feed: 'Feed / carrossel', reels: 'Capas de reels', text: 'Stickers de texto', el: 'Elementos natalinos', hl: 'Capas de destaque', tema: 'Temas da festa',
+    feed: 'Feed / carrossel', reels: 'Capas de reels', text: 'Stickers de texto', el: 'Elementos natalinos', hl: 'Capas de destaque', tema: 'Temas da festa', pano: 'Carrosséis panorâmicos',
   };
 
   // ───────── composições reutilizáveis ─────────
@@ -584,6 +584,167 @@
       s += tag(1620, 1250, t, { size: 74, fill: P.orange }) + star(1050, 640, 46, P.yellow, 0, true) + star(2190, 700, 40, P.yellow, 0, true) + K.mark(2840, 1255, 46, '#fff');
       return s;
     } });
+
+  // ═════════════════════════ 14 CARROSSÉIS PANORÂMICOS (10 páginas 4:5 contínuas) ═════════════════════════
+  (function () {
+    const SW = 1080, SH = 1350, N = 10, W = SW * N;
+    const ink = P.ink;
+    // camada de fotos: guarda slots, sombras/cartões (sob a máscara) e molduras (por cima)
+    function Lay() { return { slots: [], under: '', over: '', top: '' }; }
+    function rotG(o, x, y, w, h, inner) { return o.rot ? `<g transform="rotate(${o.rot} ${x + w / 2} ${y + h / 2})">${inner}</g>` : inner; }
+    function photo(L, x, y, w, h, o) {
+      o = o || {}; const st = o.st || 'white'; const circ = st === 'circ'; const r = circ ? 0 : (st === 'pol' ? 4 : (o.r != null ? o.r : 26));
+      L.slots.push(Object.assign({ x, y, w, h, r }, o.rot ? { rot: o.rot } : {}, circ ? { shape: 'circle' } : {}));
+      const cx = x + w / 2, cy = y + h / 2;
+      if (circ) {
+        L.under += `<circle cx="${cx + 8}" cy="${cy + 16}" r="${w / 2 + 14}" fill="#000" opacity="0.28" filter="url(#pansh)"/>`;
+        L.over += `<circle cx="${cx}" cy="${cy}" r="${w / 2 + 6}" fill="none" stroke="${P.gold}" stroke-width="16"/><circle cx="${cx}" cy="${cy}" r="${w / 2 - 6}" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="2 16" stroke-linecap="round"/>`;
+        if (o.bow) L.over += K.bow(cx, y - 4, w * 0.3, P.xred);
+        return;
+      }
+      if (st === 'flat') return;
+      if (st === 'pol') {
+        const p = 26, pb = 118;
+        L.under += rotG(o, x, y, w, h, rr(x - p + 10, y - p + 18, w + 2 * p, h + p + pb, 8, '#000', ' opacity="0.3" filter="url(#pansh)"') + rr(x - p, y - p, w + 2 * p, h + p + pb, 8, '#FFFDF8'));
+        if (o.cap) L.over += rotG(o, x, y, w, h, T(o.cap, { x: cx, cy: y + h + pb / 2 + 2, size: 54, font: 'script', fill: P.xred, maxW: w - 20 }));
+      } else {
+        L.under += rotG(o, x, y, w, h, rr(x + 10, y + 18, w, h, r, '#000', ' opacity="0.3" filter="url(#pansh)"'));
+        L.over += rotG(o, x, y, w, h, rr(x, y, w, h, r, 'none', ` stroke="#fff" stroke-width="${st === 'gold' ? 10 : 14}"`) + (st === 'gold' ? rr(x - 14, y - 14, w + 28, h + 28, r + 12, 'none', ` stroke="${P.gold}" stroke-width="8"`) : ''));
+      }
+      if (o.pin) L.over += rotG(o, x, y, w, h, pin(cx, y - (st === 'pol' ? 26 : 0)));
+      if (o.tape) L.over += rotG(o, x, y, w, h, `<rect x="${cx - 80}" y="${y - (st === 'pol' ? 52 : 30)}" width="160" height="56" rx="4" fill="#FFF3C9" opacity="0.82" transform="rotate(-4 ${cx} ${y})"/>`);
+    }
+    function pin(cx, y) { // prendedor de madeira
+      return `<g><rect x="${cx - 15}" y="${y - 46}" width="30" height="78" rx="7" fill="#C98B4E"/><rect x="${cx - 15}" y="${y - 46}" width="13" height="78" rx="6" fill="#DFA569"/><circle cx="${cx}" cy="${y - 10}" r="6" fill="${P.goldD}"/></g>`;
+    }
+    const X = (i) => i * SW;
+    const phrase = (L, cx, cy, txt, fill, o) => { L.top += tag(cx, cy, txt, Object.assign({ size: 70, fill, maxW: 900 }, o || {})); };
+    const script = (L, cx, cy, txt, o) => { L.top += T(txt, Object.assign({ x: cx, cy, size: 104, font: 'script', fill: '#fff', maxW: 920 }, o || {})); };
+
+    // ── blocos de composição (cada um ocupa 1 ou 2 páginas) ──
+    const B = {
+      coverSplit(L, i, v, th) { // capa: foto grande em cima (tela dividida) + título embaixo
+        const x0 = X(i);
+        photo(L, x0, 0, SW, 760, { r: 0, st: 'flat' });
+        L.over += `<path d="M${x0} 742 Q${x0 + 270} 792 ${x0 + 540} 752 T${x0 + 1080} 748 V790 H${x0}Z" fill="${th.base}"/><path d="M${x0} 742 Q${x0 + 270} 792 ${x0 + 540} 752 T${x0 + 1080} 748" fill="none" stroke="#fff" stroke-width="12"/>`;
+        L.over += K.holly(x0 + 150, 760, 120) + star(x0 + 960, 770, 44, P.yellow, 0, true);
+        L.top += criaStack(x0 + 540, 975, { top: v.top, main: v.title, scale: 1.15, maxW: 900, mainFill: th.mainFill, topFill: th.topFill });
+        script(L, x0 + 540, 1150, v.sub, { size: 80, maxW: 900 });
+      },
+      coverCross(L, i, v, th) { // capa: título à esquerda + polaroid que atravessa para a página 2
+        const x0 = X(i);
+        const lines = K.wrap(v.title.toLocaleUpperCase('pt-BR'), 'memo', 190, 560).slice(0, 3);
+        L.top += tag(x0 + 330, 300, v.top, { size: 60, fill: th.topFill, upper: false }) + K.santaHat(x0 + 330 - K.tagW(v.top, { size: 60, upper: false }) / 2 + 30, 258, 96, -22);
+        const y0 = 560 - (lines.length - 1) * 90;
+        lines.forEach((l, k) => { L.top += T(l, { x: x0 + 330, cy: y0 + k * 180, size: 190, font: 'memo', fill: '#fff', maxW: 580 }); });
+        script(L, x0 + 330, y0 + lines.length * 180 + 10, v.sub, { size: 84, maxW: 560, fill: P.gold });
+        photo(L, x0 + 690, 300, 780, 720, { st: 'pol', rot: 4, pin: true, cap: v.cap || '' });
+        L.top += star(x0 + 640, 250, 40, P.yellow, 0, true) + K.sparkle(x0 + 120, 960, 26, '#fff');
+        const x1 = X(i + 1);
+        photo(L, x1 + 520, 190, 480, 620, { rot: -3 });
+        phrase(L, x1 + 760, 1000, v.p[0], th.mainFill, { size: 64, maxW: 480 });
+        L.top += K.ornament(x1 + 480, 140, 52, P.gold, { string: 140 });
+      },
+      duo(L, i, v, th, t) {
+        const x0 = X(i);
+        photo(L, x0 + 100, 220, 440, 620, { st: 'pol', rot: -4, tape: true });
+        photo(L, x0 + 600, 430, 400, 600, { rot: 3 });
+        L.top += heart(x0 + 980, 380, 46, P.pink, 10, true) + star(x0 + 70, 1060, 34, P.yellow, 0, true);
+        phrase(L, x0 + 540, 1150, t, th.mainFill, { size: 66, maxW: 880 });
+      },
+      hero(L, i, v, th, t) { // foto gigante cruzando a divisa entre duas páginas
+        const x0 = X(i), x1 = X(i + 1);
+        script(L, x0 + 290, 560, t[0], { size: 100, maxW: 480 });
+        if (t[1]) L.top += tag(x0 + 290, 700, t[1], { size: 58, fill: th.topFill, maxW: 480 });
+        photo(L, x0 + 600, 240, 980, 760, { rot: -2 });
+        photo(L, x1 + 600, 220, 400, 400, { st: 'circ', bow: true });
+        photo(L, x1 + 590, 700, 420, 420, { rot: 4, r: 20 });
+        L.top += K.gift(x0 + 120, 960, 150, P.blue, P.yellow) + K.gift(x0 + 300, 1010, 110, P.purple, P.gold) + K.ornament(x0 + 290, 260, 60, P.gold, { string: 260 }) + sparkle(x1 + 560, 660, 24, P.gold);
+      },
+      line(L, i, v, th, t) { // varal de polaroids atravessando duas páginas
+        const x0 = X(i), y = 200, sag = 120;
+        const sy = (x) => { const u = ((x - x0) % SW) / SW; return y + sag * 4 * u * (1 - u); };
+        L.under += `<path d="M${x0 - 20} ${y} Q${x0 + 540} ${y + 2 * sag} ${x0 + 1080} ${y} Q${x0 + 1620} ${y + 2 * sag} ${x0 + 2180} ${y}" fill="none" stroke="#E9D9B8" stroke-width="5"/>`;
+        L.over += `<circle cx="${x0 + 1080}" cy="${y}" r="10" fill="${P.gold}"/>`;
+        [[300, -5], [780, 4], [1380, -3], [1860, 5]].forEach(([cx, rot], k) => {
+          const w = 360, h = 430, yy = sy(x0 + cx) + 34;
+          photo(L, x0 + cx - w / 2, yy, w, h, { st: 'pol', rot, pin: true });
+        });
+        phrase(L, x0 + 540, 1110, t[0], th.mainFill, { size: 64 });
+        phrase(L, x0 + 1620, 1110, t[1], th.topFill, { size: 64 });
+      },
+      trio(L, i, v, th, t) {
+        const x0 = X(i);
+        photo(L, x0 + 70, 200, 520, 880);
+        photo(L, x0 + 630, 200, 380, 420, { r: 24 });
+        photo(L, x0 + 630, 660, 380, 420, { r: 24 });
+        L.top += tag(x0 + 540, 1140, t, { size: 70, fill: th.mainFill, border: 8, maxW: 900 }) + K.santaHat(x0 + 540 - Math.min(900, K.tagW(t, { size: 70 })) / 2 + 30, 1090, 90, -20);
+      },
+      quote(L, i, v, th, t) {
+        const x0 = X(i);
+        L.top += K.holly(x0 + 540, 170, 110);
+        script(L, x0 + 540, 320, t[0], { size: 112 });
+        const lines = K.wrap(t[1], 'f600', 46, 860);
+        lines.forEach((l, k) => { L.top += T(l, { x: x0 + 540, cy: 450 + k * 62, size: 46, font: 'f600', fill: '#fff' }); });
+        photo(L, x0 + 110, 520 + lines.length * 62, 860, 1180 - (520 + lines.length * 62), { st: 'gold', r: 30 });
+      },
+      close(L, i, v, th) {
+        const x0 = X(i);
+        L.top += K.logoAt(x0 + 300, 150, 480, { mode: 'white', xmas: true });
+        script(L, x0 + 540, 690, v.end, { size: 130, maxW: 900 });
+        const lines = K.wrap(v.endBody, 'f600', 44, 840);
+        lines.forEach((l, k) => { L.top += T(l, { x: x0 + 540, cy: 820 + k * 60, size: 44, font: 'f600', fill: '#fff' }); });
+        L.top += (th.base === P.pine ? K.ornament(x0 + 120, 1130, 60, P.xred, { string: 80 }) + K.ornament(x0 + 250, 1170, 46, P.gold, { string: 60 }) : K.tree(x0 + 150, 1270, 300, { seed: 4 })) + K.gift(x0 + 790, 1140, 130, P.blue, P.yellow) + K.gift(x0 + 900, 1170, 100, P.pink, P.gold);
+        L.top += tag(x0 + 540, 1140, '#FelizNatalCRIA', { size: 50, fill: th.topFill, upper: false, font: 'f700' });
+      },
+    };
+    const SPAN = { coverSplit: 1, coverCross: 2, duo: 1, hero: 2, line: 2, trio: 1, quote: 1, close: 1 };
+
+    const BG = { red: P.xred, green: P.pine, night: P.night };
+    function panoT(id, name, cfg) {
+      const th = { base: BG[cfg.bg], mainFill: cfg.mainFill || P.orange, topFill: cfg.topFill || P.purple };
+      const build = (v) => {
+        const L = Lay(); let i = 0;
+        cfg.seq.forEach(([b, t]) => { B[b](L, i, v, th, t); i += SPAN[b]; });
+        return L;
+      };
+      const fields = [{ k: 'top', label: 'Etiqueta da capa', def: cfg.top || 'Creche Gilmar Ribeiro' }, { k: 'title', label: 'Título da capa', def: cfg.title }, { k: 'sub', label: 'Frase da capa', def: cfg.sub }, { k: 'end', label: 'Título final', def: cfg.end || 'Feliz Natal!' }, { k: 'endBody', label: 'Mensagem final', def: cfg.endBody }];
+      const val = (v) => { const o = {}; fields.forEach(f => { o[f.k] = v && v[f.k] != null ? v[f.k] : f.def; }); o.p = cfg.p || []; return o; };
+      let sc = null; // slots calculados só quando as fontes já estão carregadas
+      const tpl = add({ id, cat: 'pano', name, w: W, h: SH, slices: N, fields,
+        svg: (v0) => {
+          const v = val(v0); const L = build(v);
+          const holes = L.slots.map(sl => { const h = new String(sl.shape === 'circle' ? K.circPath(sl.x + sl.w / 2, sl.y + sl.h / 2, sl.w / 2) : K.rrPath(sl.x, sl.y, sl.w, sl.h, sl.r || 0)); if (sl.rot) h.tr = `rotate(${sl.rot} ${sl.x + sl.w / 2} ${sl.y + sl.h / 2})`; return h; });
+          let glow = ''; for (let k = 0; k < 6; k++) glow += `<circle cx="${700 + k * 1900}" cy="${k % 2 ? 380 : 900}" r="900" fill="url(#pglow)"/>`;
+          let lights = ''; for (let k = cfg.seq[0][0] === 'coverSplit' ? 1 : 0; k < N; k++) lights += K.lights(X(k) - 6, 18, X(k + 1) + 6, 18, 12, 26, { size: 20, wire: '#3A1A1A' });
+          let pages = ''; for (let k = 1; k < N; k++) pages += rr(X(k) + 930, 1268, 110, 52, 26, th.base) + T(`${k + 1}/${N}`, { x: X(k) + 985, cy: 1294, size: 30, font: 'f700', fill: '#fff' });
+          const swipe = `<g>${rr(X(0) + 770, 1250, 260, 70, 35, P.gold)}${T('Arraste', { x: X(0) + 870, cy: 1285, size: 38, font: 'f700', fill: ink })}<path d="M${X(0) + 952} 1270l18 15-18 15M${X(0) + 976} 1270l18 15-18 15" fill="none" stroke="${ink}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+          const bg = `<defs><filter id="pansh" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="14"/></filter><radialGradient id="pglow"><stop offset="0" stop-color="#fff" stop-opacity="0.13"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>` +
+            K.bgFill(W, SH, cfg.bg, cfg.seed) + glow + L.under + K.snowHills(W, 1262, SH, cfg.seed + 7);
+          return K.withHoles(W, SH, holes, bg) + L.over + lights + L.top + pages + swipe;
+        }});
+      Object.defineProperty(tpl, 'slots', { get: () => sc || (sc = build(val()).slots), set: () => {} });
+    }
+    const p = { top: 'Creche Gilmar Ribeiro', endBody: 'Obrigado a todas as famílias, crianças e à nossa equipe por um Natal tão especial na Creche CRIA Gilmar Ribeiro.' };
+    panoT('carrossel01_nossa_equipe', 'Carrossel panorâmico · Nossa Equipe (capa com foto da equipe em cima)', Object.assign({}, p, {
+      bg: 'red', seed: 1401, title: 'Nossa Equipe', sub: 'quem faz o Natal acontecer', end: 'Obrigado, equipe!', endBody: 'Cada detalhe desta festa foi feito com amor por vocês. Feliz Natal!',
+      seq: [['coverSplit'], ['duo', 'Dedicação todos os dias'], ['hero', ['Feito com amor', 'Equipe da creche']], ['quote', ['Juntos somos mais', 'Professoras, auxiliares, cozinha, limpeza, portaria e direção: um time inteiro cuidando de cada criança.']], ['line', ['Sorrisos que acolhem', 'Mãos que cuidam']], ['trio', 'Time CRIA'], ['duo', 'Nosso time de Natal'], ['close']] }));
+    panoT('carrossel02_festa_de_natal', 'Carrossel panorâmico · Festa de Natal', Object.assign({}, p, {
+      bg: 'red', seed: 1402, title: 'Festa de Natal', sub: 'foi assim o nosso dia', p: ['Que dia especial!'],
+      seq: [['coverCross'], ['trio', 'Chegada das famílias'], ['line', ['Muita alegria', 'Momentos especiais']], ['quote', ['Um dia mágico', 'Música, abraços, brincadeiras e muito carinho com as nossas crianças.']], ['hero', ['Olha que lindo!', 'Festa de Natal']], ['duo', 'Natal em família'], ['close']] }));
+    panoT('carrossel03_apresentacoes', 'Carrossel panorâmico · Apresentações', Object.assign({}, p, {
+      bg: 'night', seed: 1403, mainFill: P.orange, topFill: P.xred, title: 'Apresentações', sub: 'nossos pequenos no palco', p: ['Brilharam!'],
+      seq: [['coverCross'], ['line', ['Que talento!', 'Cantando o Natal']], ['trio', 'Show das turmas'], ['hero', ['Aplausos!', 'No palco']], ['quote', ['Orgulho de vocês', 'Cada ensaio virou um momento inesquecível para as famílias.']], ['duo', 'Estrelas da creche'], ['close']] }));
+    panoT('carrossel04_decoracao', 'Carrossel panorâmico · Decoração de Natal', Object.assign({}, p, {
+      bg: 'green', seed: 1404, mainFill: P.xred, topFill: P.purple, title: 'Decoração de Natal', sub: 'cada cantinho com carinho', p: ['Feita com amor'],
+      seq: [['coverCross'], ['hero', ['Espírito natalino', 'Decoração']], ['duo', 'Detalhes que encantam'], ['line', ['Feito pelas crianças', 'Arte e criatividade']], ['quote', ['A creche brilhou', 'Árvore, enfeites e luzes preparados com muito cuidado pela equipe e pelas crianças.']], ['trio', 'Cantinhos de Natal'], ['close']] }));
+    panoT('carrossel05_ceia_bolo_e_comida', 'Carrossel panorâmico · Ceia, bolo e comida', Object.assign({}, p, {
+      bg: 'red', seed: 1405, mainFill: P.orange, topFill: P.pink, title: 'Ceia de Natal', sub: 'hora de comer!', p: ['Que delícia!'],
+      seq: [['coverCross'], ['duo', 'Mesa preparada'], ['line', ['Bolo de Natal', 'Lanche especial']], ['trio', 'Comida feita com carinho'], ['hero', ['Hummm!', 'Bolo de Natal']], ['quote', ['Partilhar é Natal', 'Agradecemos à equipe da cozinha por cada prato preparado com tanto amor.']], ['close']] }));
+    panoT('carrossel06_presenca_especial', 'Carrossel panorâmico · Presença especial (Prefeita e Secretária)', Object.assign({}, p, {
+      bg: 'night', seed: 1406, mainFill: P.xred, topFill: P.purple, title: 'Presença especial', sub: 'visitas que alegraram a festa', p: ['Muito obrigado!'],
+      seq: [['coverCross'], ['hero', ['Prefeita', 'Fátima Rezende']], ['duo', 'Prefeita Fátima Rezende'], ['hero', ['Secretária', 'Elizaneide']], ['line', ['Secretária Elizaneide', 'Juntos pela educação']], ['close']] }));
+  })();
 
   // ═════════════════════════ 08 CAPAS DE REELS ═════════════════════════
   const REELS_T = ['Festa de Natal', 'Decoração', 'Fala, família!', 'Bastidores', 'Melhores momentos', 'Mensagem da direção', 'Nossos pequenos', 'Apresentações', 'Professores'];
