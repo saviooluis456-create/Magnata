@@ -15,12 +15,12 @@
   const CATS = {
     logo: '01_Logo_Natalino', lt: '03_Lower_Thirds', frame: '04_Molduras_Stories', grid: '05_Grades_Stories',
     ready: '06_Stories_Prontos', feed: '07_Feed_Carrossel', reels: '08_Capas_Reels', text: '09_Stickers_Textos',
-    el: '10_Elementos_Natalinos', hl: '11_Capas_Destaques',
+    el: '10_Elementos_Natalinos', hl: '11_Capas_Destaques', tema: '13_Temas_da_Festa',
   };
   K.CATS = CATS;
   K.CAT_LABEL = {
     logo: 'Logo natalino', lt: 'Lower thirds (nome)', frame: 'Molduras de story', grid: 'Grades de fotos', ready: 'Stories prontos',
-    feed: 'Feed / carrossel', reels: 'Capas de reels', text: 'Stickers de texto', el: 'Elementos natalinos', hl: 'Capas de destaque',
+    feed: 'Feed / carrossel', reels: 'Capas de reels', text: 'Stickers de texto', el: 'Elementos natalinos', hl: 'Capas de destaque', tema: 'Temas da festa',
   };
 
   // ───────── composições reutilizáveis ─────────
@@ -97,8 +97,10 @@
     svg: () => K.mark(40, 40, 110, P.xred) });
 
   // ═════════════════════════ 03 LOWER THIRDS ═════════════════════════
-  const ROLES = ['', 'Professora', 'Professor', 'Diretora', 'Vice-diretora', 'Coordenadora', 'Mãe', 'Pai', 'Família', 'Equipe CRIA'];
-  const ltVariants = ROLES.map(r => ({ suffix: r ? K.slug(r) : 'sem_funcao', values: { role: r, name: '' } }));
+  const ROLES = ['', 'Professora', 'Professor', 'Diretora', 'Vice-diretora', 'Coordenadora', 'Mãe', 'Pai', 'Família', 'Equipe CRIA', 'Equipe da creche'];
+  const ltVariants = ROLES.map(r => ({ suffix: r ? K.slug(r) : 'sem_funcao', values: { role: r, name: '' } }))
+    .concat([{ suffix: 'prefeita_fatima_rezende', values: { role: 'Prefeita', name: 'Fátima Rezende' } }, { suffix: 'secretaria_elizaneide', values: { role: 'Secretária', name: 'Elizaneide' } }]);
+  K.LT_PRESETS = [{ label: 'Prefeita Fátima Rezende', role: 'Prefeita', name: 'Fátima Rezende' }, { label: 'Secretária Elizaneide', role: 'Secretária', name: 'Elizaneide' }, { label: 'Equipe da creche', role: 'Equipe da creche', name: '' }];
   const ltFields = [{ k: 'name', label: 'Nome (opcional, pode digitar no Instagram)', def: '' }, { k: 'role', label: 'Função', def: 'Professora' }];
   function nameText(t, v, box) { return T(v && v.name || '', { x: box.align === 'start' ? box.x : box.x + box.w / 2, cy: box.y + box.h / 2, size: box.size, font: box.font, fill: box.color, anchor: box.align || 'middle', maxW: box.w, upper: box.upper }); }
 
@@ -310,8 +312,17 @@
     } });
 
   // ═════════════════════════ 05 GRADES ═════════════════════════
+  function fitSlots(slots, B) {
+    const x0 = Math.min(...slots.map(s => s.x)), y0 = Math.min(...slots.map(s => s.y)), x1 = Math.max(...slots.map(s => s.x + s.w)), y1 = Math.max(...slots.map(s => s.y + s.h));
+    const sx = B.w / (x1 - x0), sy = B.h / (y1 - y0);
+    return slots.map(s => {
+      if (s.shape === 'circle') { const k = Math.min(sx, sy); const cx = B.x + (s.x + s.w / 2 - x0) * sx, cy = B.y + (s.y + s.h / 2 - y0) * sy; const w = s.w * k; return Object.assign({}, s, { x: Math.round(cx - w / 2), y: Math.round(cy - w / 2), w: Math.round(w), h: Math.round(w) }); }
+      return Object.assign({}, s, { x: Math.round(B.x + (s.x - x0) * sx), y: Math.round(B.y + (s.y - y0) * sy), w: Math.round(s.w * sx), h: Math.round(s.h * sy) });
+    });
+  }
   function gridT(id, name, slots, bg, opts) {
     opts = opts || {};
+    if (!opts.noFit) slots = fitSlots(slots, opts.polaroid ? { x: 80, y: 370, w: 920, h: 1250 } : { x: 30, y: 336, w: 1020, h: 1540 });
     add({ id, cat: 'grid', name, w: 1080, h: 1920, slots, fields: [{ k: 'title', label: 'Título', def: opts.title || 'Festa de Natal' }],
       variants: [{ suffix: 'com_titulo', values: { title: opts.title || 'Festa de Natal' } }, { suffix: 'sem_titulo', values: { title: '' } }],
       svg: (v) => {
@@ -329,8 +340,8 @@
         }
         if (opts.lights) s += K.lights(-20, 40, 1100, 40, 16, 34, { size: 20 });
         if (t) s += criaStack(540, opts.titleY || 262, { main: t, top: opts.top === false ? null : 'Creche Gilmar Ribeiro', scale: 0.85, mainFill: opts.mainFill });
-        s += footerMark(1080, 1920, opts.markCol || '#fff', 1800);
-        if (opts.deco) s += opts.deco();
+        if (opts.polaroid) s += footerMark(1080, 1920, opts.markCol || '#fff', 1810);
+        if (opts.deco) s += opts.deco(slots);
         return s;
       } });
   }
@@ -342,9 +353,139 @@
   gridT('grade06_seis_2x3', 'Grade 6 fotos (2×3)', [0, 1, 2].flatMap(r => [0, 1].map(c => ({ x: 60 + c * 490, y: 390 + r * 446, w: 470, h: 426, r: 26 }))), 'green', { hills: false });
   gridT('grade07_nove_3x3', 'Grade 9 fotos (3×3)', [0, 1, 2].flatMap(r => [0, 1, 2].map(c => ({ x: 50 + c * 333, y: 440 + r * 420, w: 313, h: 400, r: 22 }))), 'red', { hills: false });
   gridT('grade08_tres_tiras', 'Grade 3 tiras (cinema)', [0, 1, 2].map(r => ({ x: 70, y: 390 + r * 440, w: 940, h: 420, r: 28 })), 'night', { hills: false });
-  gridT('grade09_circulos', 'Grade 3 bolas de Natal', [{ x: 290, y: 420, w: 500, h: 500, shape: 'circle' }, { x: 60, y: 1000, w: 460, h: 460, shape: 'circle' }, { x: 560, y: 1000, w: 460, h: 460, shape: 'circle' }], 'night', {
-    deco: () => [[540, 420, 250], [290, 1000, 230], [790, 1000, 230]].map(([x, y, r]) => rr(x - 40, y - 26, 80, 40, 8, P.gold) + K.bow(x, y - 30, 70, P.xred)).join('') });
+  gridT('grade09_circulos', 'Grade 3 bolas de Natal', [{ x: 170, y: 400, w: 740, h: 740, shape: 'circle' }, { x: 28, y: 1190, w: 506, h: 506, shape: 'circle' }, { x: 546, y: 1190, w: 506, h: 506, shape: 'circle' }], 'night', { noFit: true,
+    deco: (sl) => sl.map(q => [q.x + q.w / 2, q.y]).map(([x, y]) => rr(x - 40, y - 26, 80, 40, 8, P.gold) + K.bow(x, y - 30, 70, P.xred)).join('') });
+
+  // grades tela cheia (fotos de borda a borda, divisórias finas)
+  function gridFull(id, name, cells, opts) {
+    opts = opts || {}; const g = 14, U = 12; const W = 1080, H = 1920;
+    const slots = cells.map(([c, r, cw, rh]) => {
+      const x = c / U * W, y = r / U * H, w = cw / U * W, h = rh / U * H;
+      const l = c === 0 ? 0 : g / 2, t = r === 0 ? 0 : g / 2, rgt = c + cw >= U ? 0 : g / 2, b = r + rh >= U ? 0 : g / 2;
+      return { x: Math.round(x + l), y: Math.round(y + t), w: Math.round(w - l - rgt), h: Math.round(h - t - b) };
+    });
+    const bg = opts.bg || 'red';
+    add({ id, cat: 'grid', name, w: W, h: H, slots, fields: [{ k: 'title', label: 'Título', def: opts.title || 'Festa de Natal' }],
+      variants: [{ suffix: 'com_titulo', values: { title: opts.title || 'Festa de Natal' } }, { suffix: 'sem_titulo', values: { title: '' } }],
+      svg: (v) => {
+        const t = v && v.title != null ? v.title : (opts.title || 'Festa de Natal');
+        let s = K.withHoles(W, H, slots.map(q => K.rrPath(q.x, q.y, q.w, q.h, 0)), K.bgFill(W, H, bg, 700 + cells.length));
+        // estrelinhas nos cruzamentos das divisórias
+        const pts = new Set(); slots.forEach(q => [[q.x, q.y], [q.x + q.w, q.y], [q.x, q.y + q.h], [q.x + q.w, q.y + q.h]].forEach(([x, y]) => { if (x > 20 && x < W - 20 && y > 20 && y < H - 20) pts.add(Math.round(x / 10) * 10 + ',' + Math.round(y / 10) * 10); }));
+        [...pts].forEach((p, i) => { const [x, y] = p.split(',').map(Number); s += star(x, y, 15, [P.yellow, '#fff', P.gold][i % 3], i * 17); });
+        if (opts.lights !== false) s += K.lights(-20, 18, W + 20, 18, 16, 26, { size: 18, wire: '#2A2F3A' });
+        if (t) { const tw = K.tagW(t, { size: 74 }); s += tag(540, 262, t, { size: 74, fill: opts.mainFill || P.xred, border: 9 }) + K.santaHat(540 - tw / 2 + 24, 222, 92, -22); }
+        return s;
+      } });
+  }
+  gridFull('grade11_cheia_2_empilhadas', 'Tela cheia · 2 fotos empilhadas', [[0, 0, 12, 6], [0, 6, 12, 6]]);
+  gridFull('grade12_cheia_2_lado_a_lado', 'Tela cheia · 2 fotos lado a lado', [[0, 0, 6, 12], [6, 0, 6, 12]], { bg: 'green' });
+  gridFull('grade13_cheia_1_grande_2', 'Tela cheia · 1 grande + 2', [[0, 0, 12, 7], [0, 7, 6, 5], [6, 7, 6, 5]], { bg: 'night' });
+  gridFull('grade14_cheia_2_e_1_grande', 'Tela cheia · 2 + 1 grande', [[0, 0, 6, 5], [6, 0, 6, 5], [0, 5, 12, 7]]);
+  gridFull('grade15_cheia_2x2', 'Tela cheia · 4 fotos (2×2)', [[0, 0, 6, 6], [6, 0, 6, 6], [0, 6, 6, 6], [6, 6, 6, 6]], { bg: 'green' });
+  gridFull('grade16_cheia_3_faixas', 'Tela cheia · 3 faixas', [[0, 0, 12, 4], [0, 4, 12, 4], [0, 8, 12, 4]], { bg: 'night' });
+  gridFull('grade17_cheia_3_colunas', 'Tela cheia · 3 colunas', [[0, 0, 4, 12], [4, 0, 4, 12], [8, 0, 4, 12]]);
+  gridFull('grade18_cheia_1_alta_2', 'Tela cheia · 1 alta + 2', [[0, 0, 7, 12], [7, 0, 5, 6], [7, 6, 5, 6]], { bg: 'green' });
+  gridFull('grade19_cheia_2x3', 'Tela cheia · 6 fotos (2×3)', [0, 1, 2].flatMap(r => [[0, r * 4, 6, 4], [6, r * 4, 6, 4]]), { bg: 'night' });
+  gridFull('grade20_cheia_1_grande_4', 'Tela cheia · 1 grande + 4', [[0, 0, 12, 6], [0, 6, 6, 3], [6, 6, 6, 3], [0, 9, 6, 3], [6, 9, 6, 3]]);
+  gridFull('grade21_cheia_4_faixas', 'Tela cheia · 4 faixas', [0, 1, 2, 3].map(r => [0, r * 3, 12, 3]), { bg: 'green' });
+  gridFull('grade22_cheia_3x3', 'Tela cheia · 9 fotos (3×3)', [0, 1, 2].flatMap(r => [0, 1, 2].map(c => [c * 4, r * 4, 4, 4])), { bg: 'night' });
+  gridFull('grade23_cheia_mosaico_5', 'Tela cheia · mosaico 5 fotos', [[0, 0, 8, 7], [8, 0, 4, 3.5], [8, 3.5, 4, 3.5], [0, 7, 4, 5], [4, 7, 8, 5]]);
+  gridFull('grade24_cheia_2x4', 'Tela cheia · 8 fotos (2×4)', [0, 1, 2, 3].flatMap(r => [[0, r * 3, 6, 3], [6, r * 3, 6, 3]]), { bg: 'green' });
   gridT('grade10_cinco_mosaico', 'Grade 5 fotos (mosaico)', [{ x: 60, y: 390, w: 620, h: 620, r: 30 }, { x: 700, y: 390, w: 320, h: 300, r: 26 }, { x: 700, y: 710, w: 320, h: 300, r: 26 }, { x: 60, y: 1030, w: 470, h: 660, r: 30 }, { x: 550, y: 1030, w: 470, h: 660, r: 30 }], 'cream', { hills: false, markCol: P.xred, mainFill: P.xred });
+
+  // ═════════════════════════ 13 TEMAS DA FESTA ═════════════════════════
+  const IC = {};
+  IC.cake = (cx, cy, s) => {
+    const drips = (x, y, w, n, seed) => { const r = K.rng(seed); let d = `M${x - 3} ${y}H${x + w + 3}V${y + 10}`; const st = w / n; for (let i = n - 1; i >= 0; i--) { const xa = x + i * st; const dl = 10 + r() * 20; d += `L${xa + st * 0.85} ${y + 10}V${y + 10 + dl}a${st * 0.18} ${st * 0.18} 0 0 1 ${-st * 0.36} 0V${y + 10}L${xa} ${y + 10}`; } return d + 'Z'; };
+    let g = `<ellipse cx="0" cy="74" rx="112" ry="18" fill="#D5DCE8"/><ellipse cx="0" cy="68" rx="104" ry="13" fill="#fff"/>`;
+    g += rr(-88, -6, 176, 76, 16, '#6E3F26') + rr(-88, 26, 176, 10, 0, '#FFE2BD') + `<path d="${drips(-88, -8, 176, 8, 3)}" fill="#fff"/>`;
+    g += rr(-58, -70, 116, 62, 14, '#6E3F26') + rr(-58, -40, 116, 8, 0, '#FFE2BD') + `<path d="${drips(-58, -72, 116, 6, 5)}" fill="#fff"/>`;
+    [[-60, 50, P.red], [-30, 56, P.green], [10, 52, P.yellow], [44, 58, P.blue], [70, 48, P.pink], [-40, -20, P.yellow], [30, -24, P.red]].forEach(([x, y, c]) => { g += `<circle cx="${x}" cy="${y}" r="5" fill="${c}"/>`; });
+    g += rr(-7, -118, 14, 46, 4, '#fff') + `<path d="M-7 -108l14 -8M-7 -94l14 -8M-7 -80l14 -8" stroke="${P.xred}" stroke-width="4"/>`;
+    g += `<path d="M0 -150C10 -136 10 -126 0 -122C-10 -126 -10 -136 0 -150Z" fill="${P.orange}"/><path d="M0 -140C5 -132 5 -127 0 -125C-5 -127 -5 -132 0 -140Z" fill="${P.yellow}"/>`;
+    g += K.holly(-34, -74, 46) + K.holly(36, -74, 40);
+    return `<g transform="translate(${cx} ${cy}) scale(${s / 230})">${g}</g>`;
+  };
+  IC.food = (cx, cy, s) => {
+    let g = `<circle cx="0" cy="20" r="112" fill="#D5DCE8"/><circle cx="0" cy="12" r="110" fill="#fff"/><circle cx="0" cy="12" r="84" fill="none" stroke="#E3E8F1" stroke-width="5"/>`;
+    g += `<path d="M-56 60V0H56V60Z" fill="${P.xred}"/><path d="M-56 0H56" stroke="${P.gold}" stroke-width="6"/>${[-40, -20, 0, 20, 40].map(x => `<path d="M${x} 6V58" stroke="#fff" stroke-width="4" opacity="0.5"/>`).join('')}`;
+    g += `<path d="M-60 4C-64 -60 64 -60 60 4Z" fill="#C98A4B"/><path d="M-42 -30C-20 -46 20 -46 42 -30" stroke="#8A5A3B" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+    [[-30, -14], [-6, -28], [20, -16], [36, -2], [-44, -2], [6, -8]].forEach(([x, y], i) => { g += `<circle cx="${x}" cy="${y}" r="5" fill="${[P.red, P.green, P.orange][i % 3]}"/>`; });
+    g += `<path d="M-150 -60V60M-162 -60V-20Q-150 -6 -138 -20V-60" stroke="#9AA3B5" stroke-width="8" fill="none" stroke-linecap="round"/>`;
+    g += `<path d="M150 60V-60C168 -40 168 -10 150 0" stroke="#9AA3B5" stroke-width="8" fill="#C8CFDB" stroke-linecap="round" stroke-linejoin="round"/>`;
+    g += `<path d="M-20 -90q10 -14 0 -28M8 -92q10 -14 0 -28" stroke="#C7CEDA" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+    return `<g transform="translate(${cx} ${cy}) scale(${s / 340})">${g}</g>`;
+  };
+  IC.mic = (cx, cy, s) => {
+    const note = (x, y, c) => `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="0" rx="13" ry="10" fill="${c}" transform="rotate(-20)"/><path d="M11 -2V-50L32 -40" stroke="${c}" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+    let g = `<g transform="rotate(-24)">${rr(-17, 10, 34, 120, 14, '#3D4352')}${rr(-21, 6, 42, 18, 6, '#5B6170')}<circle cx="0" cy="-36" r="48" fill="#B8C0CE"/><circle cx="0" cy="-36" r="48" fill="none" stroke="#8D96A8" stroke-width="5"/>
+      <path d="M-44 -50H44M-48 -36H48M-44 -22H44M-24 -78V6M0 -84V12M24 -78V6" stroke="#8D96A8" stroke-width="3"/><ellipse cx="-16" cy="-56" rx="12" ry="8" fill="#fff" opacity="0.7"/></g>`;
+    g += note(80, -40, P.xred) + note(-90, -70, P.blue) + sparkle(-70, 40, 18, P.yellow) + sparkle(96, 40, 14, P.gold);
+    return `<g transform="translate(${cx} ${cy}) scale(${s / 260})">${g}</g>`;
+  };
+  IC.people = (cx, cy, s) => {
+    const fig = (x, y, k, body, skin) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-46 90V40A46 46 0 0 1 46 40V90Z" fill="${body}"/><circle cx="0" cy="-8" r="38" fill="${skin}"/><circle cx="-13" cy="-10" r="4.5" fill="${P.ink}"/><circle cx="13" cy="-10" r="4.5" fill="${P.ink}"/><path d="M-12 6Q0 16 12 6" stroke="${P.ink}" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="-22" cy="2" r="6" fill="#F28B8B" opacity="0.5"/><circle cx="22" cy="2" r="6" fill="#F28B8B" opacity="0.5"/>${K.santaHat(4, -38, 84, -10)}</g>`;
+    const g = fig(-78, 14, 0.88, P.green, '#C68642') + fig(78, 14, 0.88, P.blue, '#8D5524') + fig(0, 0, 1, P.xred, '#F2C49B') + heart(0, 120, 40, P.pink, 0);
+    return `<g transform="translate(${cx} ${cy}) scale(${s / 240})">${g}</g>`;
+  };
+  IC.vip = (cx, cy, s) => {
+    const g = `<path d="M-40 40L-70 150L-40 130L-24 160L-6 50Z" fill="${P.xredD}"/><path d="M40 40L70 150L40 130L24 160L6 50Z" fill="${P.xred}"/>` + star(0, 0, 100, P.gold, 0, true) + star(0, 0, 58, P.yellow, 0) + sparkle(-110, -80, 20, P.gold) + sparkle(116, -40, 16, '#fff');
+    return `<g transform="translate(${cx} ${cy}) scale(${s / 240})">${g}</g>`;
+  };
+  IC.orn = (cx, cy, s) => `<g transform="translate(${cx} ${cy}) scale(${s / 300})">${K.ornament(-90, 40, 70, P.red, { string: 120 }) + K.ornament(0, 0, 64, P.gold, { string: 80 }) + K.ornament(92, 50, 72, P.blue, { string: 130 })}${K.bow(0, -140, 120, P.xred)}</g>`;
+  K.ICONS = IC;
+
+  const THEMES = [
+    { k: 'prefeita', top: 'Presença especial', main: 'Prefeita Fátima Rezende', icon: 'vip', bg: 'red', fill: P.purple, person: { role: 'Prefeita', name: 'Fátima Rezende' } },
+    { k: 'secretaria', top: 'Presença especial', main: 'Secretária Elizaneide', icon: 'vip', bg: 'night', fill: P.xred, person: { role: 'Secretária', name: 'Elizaneide' } },
+    { k: 'equipe', top: 'Nosso time', main: 'Equipe da creche', icon: 'people', bg: 'green', fill: P.xred },
+    { k: 'bolo', top: 'Que delícia!', main: 'Bolo de Natal', icon: 'cake', bg: 'red', fill: P.pink },
+    { k: 'comida', top: 'Hora de comer!', main: 'Comida', icon: 'food', bg: 'cream', fill: P.orange },
+    { k: 'apresentacoes', top: 'No palco', main: 'Apresentações', icon: 'mic', bg: 'night', fill: P.orange },
+    { k: 'decoracoes', top: 'Espírito natalino', main: 'Decorações', icon: 'orn', bg: 'green', fill: P.xred },
+  ];
+  K.THEMES = THEMES;
+  THEMES.forEach((th, ti) => {
+    const nm = th.main; const F = [{ k: 'top', label: 'Etiqueta de cima', def: th.top }, { k: 'main', label: 'Título', def: th.main }];
+    const val = (v) => Object.assign({ top: th.top, main: th.main }, v || {});
+    const icon = (x, y, s) => IC[th.icon](x, y, s);
+    const markCol = th.bg === 'cream' ? P.xred : '#fff';
+    const id = (n) => `tema_${th.k}_${n}`;
+    add({ id: id('01_story_foto'), cat: 'tema', name: `${nm} · story com foto grande`, w: 1080, h: 1920, slots: [{ x: 40, y: 300, w: 1000, h: 1280, r: 44 }], fields: F,
+      svg: (v) => { v = val(v); let s = K.withHoles(1080, 1920, [K.rrPath(40, 300, 1000, 1280, 44)], K.bgFill(1080, 1920, th.bg, 900 + ti) + K.snowHills(1080, 1780, 1920, 60 + ti, th.bg === 'cream' ? P.xred : '#fff'));
+        s += rr(40, 300, 1000, 1280, 44, 'none', ' stroke="#fff" stroke-width="12"');
+        s += criaStack(540, 1690, { top: v.top, main: v.main, mainFill: th.fill, maxW: 820, scale: 0.95 }) + icon(910, 1500, 250) + K.lights(-20, 40, 1100, 40, 16, 40, { size: 22, wire: '#2A2F3A' });
+        return s; } });
+    add({ id: id('02_tela_cheia'), cat: 'tema', name: `${nm} · tela cheia`, w: 1080, h: 1920, slots: [{ x: 0, y: 0, w: 1080, h: 1920 }], fields: F,
+      svg: (v) => { v = val(v); const g = 'tg' + ti;
+        return `<defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.5"/></linearGradient></defs><rect y="1100" width="1080" height="820" fill="url(#${g})"/>` +
+          K.lights(-20, 30, 1100, 30, 16, 34, { size: 22, wire: '#2A2F3A' }) + icon(540, 1220, 230) + criaStack(540, 1460, { top: v.top, main: v.main, mainFill: th.fill, maxW: 880 }); } });
+    add({ id: id('03_grade_3'), cat: 'tema', name: `${nm} · grade 3 fotos grandes`, w: 1080, h: 1920, slots: [{ x: 30, y: 336, w: 1020, h: 860, r: 34 }, { x: 30, y: 1214, w: 501, h: 676, r: 34 }, { x: 549, y: 1214, w: 501, h: 676, r: 34 }], fields: F,
+      svg: (v) => { v = val(v); const sl = [[30, 336, 1020, 860], [30, 1214, 501, 676], [549, 1214, 501, 676]];
+        let s = K.withHoles(1080, 1920, sl.map(q => K.rrPath(q[0], q[1], q[2], q[3], 34)), K.bgFill(1080, 1920, th.bg, 920 + ti));
+        sl.forEach(q => { s += rr(q[0], q[1], q[2], q[3], 34, 'none', ' stroke="#fff" stroke-width="10"'); });
+        return s + criaStack(540, 262, { top: v.top, main: v.main, mainFill: th.fill, scale: 0.85, maxW: 760 }) + icon(950, 1150, 190); } });
+    add({ id: id('04_capa_reels'), cat: 'tema', name: `${nm} · capa de reels`, w: 1080, h: 1920, slots: [{ x: 0, y: 0, w: 1080, h: 1920 }], fields: F,
+      svg: (v) => { v = val(v); return `<rect x="0" y="1040" width="1080" height="320" fill="${th.fill}" opacity="0.95"/><path d="M0 1040H1080M0 1360H1080" stroke="#fff" stroke-width="8"/>` +
+        T(v.main, { x: 540, cy: 1200, size: 140, font: 'memo', fill: '#fff', upper: true, maxW: 760 }) + icon(130, 1040, 200) + icon(960, 1360, 150) + tag(540, 1040, v.top, { size: 54, fill: '#fff', color: th.fill, border: 0 }) + K.mark(330, 1400, 50, '#fff'); } });
+    add({ id: id('05_post_feed'), cat: 'tema', name: `${nm} · post de feed 4:5`, w: 1080, h: 1350, slots: [{ x: 0, y: 0, w: 1080, h: 1010 }], fields: F,
+      svg: (v) => { v = val(v); const band = 'M0 970Q270 910 540 970T1080 970V1350H0Z';
+        return `<clipPath id="fbt${ti}"><path d="${band}"/></clipPath><g clip-path="url(#fbt${ti})">${K.bgFill(1080, 1350, th.bg === 'cream' ? 'red' : th.bg, 940 + ti)}</g><path d="M0 970Q270 910 540 970T1080 970" stroke="#fff" stroke-width="12" fill="none"/>` +
+          T(v.main, { x: 540, cy: 1130, size: 120, font: 'memo', fill: '#fff', upper: true, maxW: 760 }) + tag(540, 1250, v.top, { size: 48, fill: th.fill }) + icon(110, 960, 170) + K.lights(-20, 26, 1100, 26, 14, 28, { size: 20, wire: '#2A2F3A' }); } });
+    add({ id: id('06_sticker'), cat: 'tema', name: `${nm} · sticker`, w: 1080, h: 700, trim: true, up: 2, fields: F,
+      svg: (v) => { v = val(v); return icon(540, 200, 260) + tag(540, 440, v.main, { size: 96, fill: th.fill, border: 10, maxW: 980 }) + tag(540, 560, v.top, { size: 54, fill: '#fff', color: th.fill, border: 0, rot: -2 }); } });
+    if (th.person) {
+      const PF = [{ k: 'role', label: 'Cargo', def: th.person.role }, { k: 'name', label: 'Nome', def: th.person.name }, { k: 'top', label: 'Etiqueta', def: th.top }];
+      add({ id: id('07_destaque_pessoa'), cat: 'tema', name: `${nm} · destaque com foto redonda`, w: 1080, h: 1920, slots: [{ x: 160, y: 380, w: 760, h: 760, shape: 'circle' }], fields: PF,
+        svg: (v) => { v = Object.assign({ role: th.person.role, name: th.person.name, top: th.top }, v || {});
+          let s = K.withHoles(1080, 1920, [K.circPath(540, 760, 380)], K.bgFill(1080, 1920, th.bg, 960 + ti) + K.snowHills(1080, 1760, 1920, 70 + ti));
+          s += `<circle cx="540" cy="760" r="392" fill="none" stroke="${P.gold}" stroke-width="22"/><circle cx="540" cy="760" r="372" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="2 18" stroke-linecap="round"/>`;
+          s += tag(540, 300, v.top, { size: 62, fill: P.purple }) + icon(850, 1080, 200);
+          s += tag(540, 1250, v.role, { size: 84, fill: th.fill === P.purple ? P.orange : th.fill }) + T(v.name, { x: 540, cy: 1420, size: 130, font: 'script', fill: '#fff', maxW: 960 }) + footerMark(1080, 1920, th.bg === 'night' ? P.night : P.xred, 1800);
+          return s; } });
+    }
+  });
 
   // ═════════════════════════ 06 STORIES PRONTOS (sem foto) ═════════════════════════
   function readyT(id, name, fields, fn) { add({ id, cat: 'ready', name, w: 1080, h: 1920, fields, svg: fn }); }

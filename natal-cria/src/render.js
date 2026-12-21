@@ -24,7 +24,7 @@ const OUT = process.argv[2]; const ONLY = process.argv[3];
     process.stdout.write('.');
   }
   await k.browser.close();
-  if (!ONLY) fs.writeFileSync(path.join(OUT, '..', 'manifest.json'), JSON.stringify(list));
+  fs.writeFileSync(path.join(OUT, '..', 'manifest.json'), JSON.stringify(list));
   fs.writeFileSync(path.join(__dirname, 'jobs.json'), JSON.stringify(jobs));
   execFileSync('python3', [path.join(__dirname, 'post.py'), path.join(__dirname, 'jobs.json')], { stdio: 'inherit' });
   console.log('\nok', jobs.length);

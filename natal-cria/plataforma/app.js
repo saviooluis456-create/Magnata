@@ -4,7 +4,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 let DL = null;
 (async () => { try { DL = await window.claude?.use?.('downloads'); } catch (e) { DL = null; } })();
 
-const ORDER = ['frame', 'grid', 'lt', 'reels', 'feed', 'ready', 'text', 'el', 'logo', 'hl', 'vin'];
+const ORDER = ['frame', 'grid', 'tema', 'lt', 'reels', 'feed', 'ready', 'text', 'el', 'logo', 'hl', 'vin'];
 const LABEL = Object.assign({}, K.CAT_LABEL, { vin: 'Vinheta animada' });
 const VIN = [
   { file: 'vinheta/vinheta_story_9x16_1080p.mp4', name: 'Vinheta story 9:16', out: 'Vinheta_Natal_Creche_Gilmar_Ribeiro_story_9x16.mp4' },
@@ -85,8 +85,9 @@ function fields() {
   $('fields').innerHTML = fs.map((f) => {
     const long = /quote|body/.test(f.k);
     return `<label class="f" for="f_${f.k}">${esc(f.label)}</label>` + (long ? `<textarea id="f_${f.k}" data-k="${f.k}">${esc(S.vals[f.k])}</textarea>` : `<input type="text" id="f_${f.k}" data-k="${f.k}" value="${esc(S.vals[f.k])}">`);
-  }).join('') + (t.cat === 'lt' ? '<p class="hint">Deixe o nome vazio para digitar depois no próprio Instagram, ou preencha para já sair escrito no vídeo.</p>' : '');
+  }).join('') + (t.cat === 'lt' && t.fields.some((f) => f.k === 'role') ? '<div class="row" style="flex-wrap:wrap;gap:6px;margin:8px 0">' + (K.LT_PRESETS || []).map((p, i) => `<button class="btn" data-pre="${i}">${esc(p.label)}</button>`).join('') + '</div>' : '') + (t.cat === 'lt' ? '<p class="hint">Deixe o nome vazio para digitar depois no próprio Instagram, ou preencha para já sair escrito no vídeo.</p>' : '');
 }
+$('fields').addEventListener('click', (e) => { const i = e.target.dataset.pre; if (i == null) return; const p = K.LT_PRESETS[+i]; S.vals.role = p.role; if ('name' in S.vals) S.vals.name = p.name; fields(); S.ovKey = ''; draw(); });
 let ft = 0;
 $('fields').addEventListener('input', (e) => { const k = e.target.dataset.k; if (!k) return; S.vals[k] = e.target.value; clearTimeout(ft); ft = setTimeout(() => { S.ovKey = ''; draw(); }, 120); });
 
