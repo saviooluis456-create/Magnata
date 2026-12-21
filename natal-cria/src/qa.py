@@ -47,7 +47,8 @@ def evaluate(path):
         edge = ((A > 0) & (A < 255)).sum(); J = (np.abs(np.diff(A.astype(int), axis=1)) == 255)
         straight = np.zeros_like(J); straight[1:-1] = J[:-2] & J[2:]   # borda vertical reta alinhada ao pixel não precisa de suavização
         hard = (J & ~straight).sum()
-        aa = edge / max(1, edge + hard); F.append(('Bordas suaves (antialias)', aa > 0.6, f'{aa*100:.0f}% das bordas com transição suave'))
+        if edge + hard < 50: F.append(('Bordas suaves (antialias)', True, 'só bordas retas alinhadas ao pixel (furo retangular), nítidas sem serrilhado'))
+        else: aa = edge / max(1, edge + hard); F.append(('Bordas suaves (antialias)', aa > 0.6, f'{aa*100:.0f}% das bordas com transição suave'))
     else:
         g = np.asarray(im.convert('L').resize((w // 2, h // 2)), float); dx = np.abs(np.diff(g, axis=1)); steep = (dx > 200).mean()
         F.append(('Bordas suaves (antialias)', steep < 0.002, f'{steep*100:.3f}% de saltos bruscos'))
