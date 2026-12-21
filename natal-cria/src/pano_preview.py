@@ -16,6 +16,7 @@ for t in json.load(open(man)):
         im = ImageOps.fit(src, (w, h), Image.LANCZOS, centering=((i * 0.37) % 1, 0.5)).convert('RGBA')
         m = Image.new('L', (w, h), 0); d = ImageDraw.Draw(m)
         if sl.get('shape') == 'circle': d.ellipse((0, 0, w - 1, h - 1), fill=255)
+        elif sl.get('shape') == 'arch': d.rectangle((0, w // 2, w - 1, h - 1), fill=255); d.pieslice((0, 0, w - 1, w - 1), 180, 360, fill=255)
         else: d.rounded_rectangle((0, 0, w - 1, h - 1), radius=int(sl.get('r', 0) * S), fill=255)
         im.putalpha(m)
         if sl.get('rot'):

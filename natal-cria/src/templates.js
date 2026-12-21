@@ -517,6 +517,52 @@
     return K.bgFill(1080, 1920, 'blue', 206) + tag(540, 400, 'Faltam', { size: 90, fill: P.purple }) + `<circle cx="540" cy="915" r="270" fill="${P.xredD}"/><circle cx="540" cy="900" r="270" fill="${P.xred}"/><circle cx="540" cy="900" r="240" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="2 18" stroke-linecap="round"/>` +
       T(v.num, { x: 540, cy: 900, size: 330, font: 'f700', fill: '#fff' }) + K.santaHat(700, 700, 230, 32) + K.wrap(v.title, 'memo', 92, 860).map((l, i) => T(l, { x: 540, cy: 1270 + i * 100, size: 92, font: 'memo', fill: '#fff', upper: true })).join('') + K.snowHills(1080, 1720, 1920, 26) + footerMark(1080, 1920, P.blue, 1810);
   });
+  // ── Stories "tem post novo no feed" (mockup de post com a foto) ──
+  (function () {
+    const icons = (x, y, col) => `<g fill="none" stroke="${col}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M${x} ${y + 12}c-14-14-34-2-26 16c6 12 26 24 26 24s20-12 26-24c8-18-12-30-26-16z"/>
+      <path d="M${x + 74} ${y + 30}a24 22 0 1 1 10 18l-14 4l4-12" />
+      <path d="M${x + 150} ${y + 6}l52 0l-22 48l-6-22z M${x + 174} ${y + 32}l28-26"/>
+      <path d="M${x + 560} ${y + 4}h36v48l-18-12l-18 12z"/></g>`;
+    function promo(id, name, kind, bg, d) {
+      const reel = kind === 'reels';
+      const pw = reel ? 560 : 700, ph = reel ? 996 : 875, px = (1080 - pw) / 2, py = reel ? 520 : 600;
+      const cx0 = px - 30, cw = pw + 60, cy0 = py - 80, chh = ph + 80 + (reel ? 40 : 110);
+      add({ id, cat: 'ready', name, w: 1080, h: 1920, slots: [{ x: px, y: py, w: pw, h: ph, r: reel ? 18 : 0 }],
+        fields: [{ k: 'title', label: 'Título', def: d.title }, { k: 'sub', label: 'Complemento', def: d.sub }, { k: 'body', label: 'Chamada', def: d.body }],
+        svg: (v) => {
+          v = Object.assign({ title: d.title, sub: d.sub, body: d.body }, v || {});
+          const dark = bg === 'night' ? P.nightD : bg === 'green' ? P.pineD : P.xredD;
+          let s = K.withHoles(1080, 1920, [K.rrPath(px, py, pw, ph, reel ? 18 : 0)], K.bgFill(1080, 1920, bg, 1600 + id.length) +
+            rr(cx0 + 10, cy0 + 26, cw, chh, 34, '#000', ' opacity="0.3"') + rr(cx0, cy0, cw, chh, 34, '#fff'));
+          // cabeçalho do post
+          s += `<circle cx="${cx0 + 62}" cy="${cy0 + 40}" r="30" fill="${P.cream}" stroke="${P.xred}" stroke-width="4"/>` + K.logoAt(cx0 + 36, cy0 + 18, 52, {}) +
+            T('Creche Gilmar Ribeiro', { x: cx0 + 108, cy: cy0 + 40, size: 30, font: 'f700', fill: P.ink, anchor: 'start' }) +
+            `<g fill="${P.ink}"><circle cx="${cx0 + cw - 70}" cy="${cy0 + 40}" r="5"/><circle cx="${cx0 + cw - 52}" cy="${cy0 + 40}" r="5"/><circle cx="${cx0 + cw - 34}" cy="${cy0 + 40}" r="5"/></g>`;
+          if (kind === 'carrossel') {
+            s += rr(px + pw - 110, py + 24, 86, 46, 23, '#000', ' opacity="0.55"') + T('1/10', { x: px + pw - 67, cy: py + 47, size: 26, font: 'f700', fill: '#fff' });
+            for (let k = 0; k < 5; k++) s += `<circle cx="${540 - 48 + k * 24}" cy="${py + ph + 50}" r="${k ? 6 : 8}" fill="${k ? '#C9C3D6' : P.blue}"/>`;
+            s += `<path d="M${px + pw - 40} ${py + ph / 2 - 40}l36 40l-36 40" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>`;
+          }
+          if (reel) s += `<circle cx="540" cy="${py + ph / 2}" r="74" fill="#000" opacity="0.45"/><path d="M518 ${py + ph / 2 - 38}l58 38l-58 38z" fill="#fff"/>` + rr(px + pw - 86, py + 24, 62, 62, 16, 'none', ' stroke="#fff" stroke-width="6"') + `<path d="M${px + pw - 66} ${py + 44}l26 11l-26 11z" fill="#fff"/>`;
+          if (!reel) s += icons(px + 30, py + ph + 24, P.ink);
+          // título
+          const tt = 130; s += tag(540, 200, v.title, { size: 96, fill: P.orange, border: 8 }) + K.santaHat(540 - K.tagW(v.title, { size: 96 }) / 2 + 40, 130, 120, -20);
+          s += T(v.sub, { x: 540, cy: 345, size: 110, font: 'script', fill: '#fff', maxW: 900, stroke: dark, sw: 14 });
+          // chamada para o sticker de link
+          const by = cy0 + chh + 120;
+          s += T(v.body, { x: 540, cy: Math.min(by, 1760), size: 52, font: 'f700', fill: '#fff', maxW: 920 });
+          s += `<path d="M540 ${Math.min(by, 1760) + 50}v60m-26-26l26 28l26-28" fill="none" stroke="${P.gold}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`;
+          s += star(120, 520, 40, P.yellow, 0, true) + K.sparkle(960, 470, 30, '#fff') + heart(970, 1200, 46, P.pink, 12, true) + star(100, 1350, 30, P.teal, 10, true);
+          return s;
+        } });
+    }
+    promo('pronto08_carrossel_novo_no_feed', 'Story · Carrossel novo no feed', 'carrossel', 'red', { title: 'Carrossel novo', sub: 'no feed!', body: 'Arraste para o lado e veja tudo' });
+    promo('pronto09_reels_novo_no_feed', 'Story · Reels novo no feed', 'reels', 'night', { title: 'Reels novo', sub: 'já está no ar!', body: 'Assista agora no nosso perfil' });
+    promo('pronto10_post_novo_no_feed', 'Story · Post novo no feed', 'post', 'green', { title: 'Post novo', sub: 'no feed!', body: 'Toque no link e confira' });
+    promo('pronto11_voce_aparece_no_carrossel', 'Story · Você aparece no carrossel?', 'carrossel', 'night', { title: 'Você aparece', sub: 'no nosso carrossel?', body: 'Corre lá no feed para ver!' });
+    promo('pronto12_reels_da_festa', 'Story · Reels da festa no ar', 'reels', 'red', { title: 'Reels da festa', sub: 'Festa de Natal', body: 'Dá o play no nosso perfil' });
+  })();
   readyT('pronto07_enquete_fundo', 'Fundo p/ enquete / caixinha', [{ k: 'title', label: 'Pergunta', def: 'Qual foi o momento mais lindo da festa?' }], (v) => {
     const t = v && v.title != null ? v.title : 'Qual foi o momento mais lindo da festa?';
     return K.bgFill(1080, 1920, 'red', 207) + K.wrap(t, 'memo', 104, 880).map((l, i, a) => T(l, { x: 540, cy: 560 - (a.length - 1) * 56 + i * 112, size: 104, font: 'memo', fill: '#fff', upper: true })).join('') + rr(190, 820, 700, 420, 40, 'rgba(255,255,255,0.12)') + T('(cole a enquete aqui)', { x: 540, cy: 1030, size: 40, font: 'f500', fill: '#fff', opacity: 0.6 }) + K.snowHills(1080, 1720, 1920, 27) + footerMark(1080, 1920, '#fff', 1810);
@@ -585,165 +631,340 @@
       return s;
     } });
 
-  // ═════════════════════════ 14 CARROSSÉIS PANORÂMICOS (10 páginas 4:5 contínuas) ═════════════════════════
+  // ═════════════════════════ 14 CARROSSÉIS PANORÂMICOS (10 páginas 4:5 contínuas · 6 conceitos únicos) ═════════════════════════
   (function () {
-    const SW = 1080, SH = 1350, N = 10, W = SW * N;
-    const ink = P.ink;
-    // camada de fotos: guarda slots, sombras/cartões (sob a máscara) e molduras (por cima)
+    const SW = 1080, SH = 1350, N = 10, W = SW * N, X = (i) => i * SW;
+    const up = (s) => String(s).toLocaleUpperCase('pt-BR');
+    const f = (n) => Math.round(n * 10) / 10;
+    const GOLD = P.gold, CREAM = P.cream, INK = P.ink;
     function Lay() { return { slots: [], under: '', over: '', top: '' }; }
-    function rotG(o, x, y, w, h, inner) { return o.rot ? `<g transform="rotate(${o.rot} ${x + w / 2} ${y + h / 2})">${inner}</g>` : inner; }
+    const rotG = (o, x, y, w, h, s) => (o.rot ? `<g transform="rotate(${o.rot} ${f(x + w / 2)} ${f(y + h / 2)})">${s}</g>` : s);
+    const shadowR = (x, y, w, h, r, op) => rr(x + 8, y + 18, w, h, r, '#000', ` opacity="${op || 0.32}" filter="url(#pansh)"`);
+    function bulbs(x, y, w, h, step) { // lâmpadas de camarim ao redor de um retângulo
+      let s = ''; const pts = [];
+      const nx = Math.max(2, Math.round(w / step)), ny = Math.max(2, Math.round(h / step));
+      for (let i = 0; i <= nx; i++) { pts.push([x + w * i / nx, y]); pts.push([x + w * i / nx, y + h]); }
+      for (let j = 1; j < ny; j++) { pts.push([x, y + h * j / ny]); pts.push([x + w, y + h * j / ny]); }
+      pts.forEach(([a, b]) => { s += `<circle cx="${f(a)}" cy="${f(b)}" r="17" fill="url(#bulbg)"/><circle cx="${f(a)}" cy="${f(b)}" r="8.5" fill="#FFF6D6"/>`; });
+      return s;
+    }
     function photo(L, x, y, w, h, o) {
-      o = o || {}; const st = o.st || 'white'; const circ = st === 'circ'; const r = circ ? 0 : (st === 'pol' ? 4 : (o.r != null ? o.r : 26));
-      L.slots.push(Object.assign({ x, y, w, h, r }, o.rot ? { rot: o.rot } : {}, circ ? { shape: 'circle' } : {}));
-      const cx = x + w / 2, cy = y + h / 2;
-      if (circ) {
-        L.under += `<circle cx="${cx + 8}" cy="${cy + 16}" r="${w / 2 + 14}" fill="#000" opacity="0.28" filter="url(#pansh)"/>`;
-        L.over += `<circle cx="${cx}" cy="${cy}" r="${w / 2 + 6}" fill="none" stroke="${P.gold}" stroke-width="16"/><circle cx="${cx}" cy="${cy}" r="${w / 2 - 6}" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="2 16" stroke-linecap="round"/>`;
-        if (o.bow) L.over += K.bow(cx, y - 4, w * 0.3, P.xred);
-        return;
+      o = o || {}; const st = o.st || 'line';
+      const shape = st === 'circ' || st === 'plate' ? 'circle' : (st === 'arch' ? 'arch' : null);
+      const r = shape ? 0 : (o.r != null ? o.r : (st === 'flat' || st === 'film' ? 0 : 14));
+      L.slots.push(Object.assign({ x: f(x), y: f(y), w: f(w), h: f(h), r }, o.rot ? { rot: o.rot } : {}, shape ? { shape } : {}));
+      const cx = x + w / 2, cy = y + h / 2, R = w / 2;
+      if (st === 'flat' || st === 'film') return;
+      if (st === 'line') { L.under += rotG(o, x, y, w, h, shadowR(x, y, w, h, r)); L.over += rotG(o, x, y, w, h, rr(x, y, w, h, r, 'none', ` stroke="${o.col || '#fff'}" stroke-width="${o.sw || 10}"`)); }
+      if (st === 'gold') {
+        L.under += rotG(o, x, y, w, h, shadowR(x - 22, y - 22, w + 44, h + 44, r + 10));
+        L.over += rotG(o, x, y, w, h, rr(x - 6, y - 6, w + 12, h + 12, r + 4, 'none', ` stroke="${GOLD}" stroke-width="12"`) + rr(x - 24, y - 24, w + 48, h + 48, r + 14, 'none', ` stroke="${GOLD}" stroke-width="3"`) + rr(x + 6, y + 6, w - 12, h - 12, Math.max(0, r - 4), 'none', ` stroke="#fff" stroke-width="2" opacity="0.7"`));
       }
-      if (st === 'flat') return;
+      if (st === 'marquee') {
+        const p = 30;
+        L.under += shadowR(x - p, y - p, w + 2 * p, h + 2 * p, 18);
+        L.under += rr(x - p, y - p, w + 2 * p, h + 2 * p, 18, P.goldD) + rr(x - p + 6, y - p + 6, w + 2 * p - 12, h + 2 * p - 12, 14, GOLD);
+        L.over += rr(x, y, w, h, r, 'none', ` stroke="${P.goldD}" stroke-width="4"`) + bulbs(x - p / 2, y - p / 2, w + p, h + p, 70);
+      }
       if (st === 'pol') {
-        const p = 26, pb = 118;
-        L.under += rotG(o, x, y, w, h, rr(x - p + 10, y - p + 18, w + 2 * p, h + p + pb, 8, '#000', ' opacity="0.3" filter="url(#pansh)"') + rr(x - p, y - p, w + 2 * p, h + p + pb, 8, '#FFFDF8'));
-        if (o.cap) L.over += rotG(o, x, y, w, h, T(o.cap, { x: cx, cy: y + h + pb / 2 + 2, size: 54, font: 'script', fill: P.xred, maxW: w - 20 }));
-      } else {
-        L.under += rotG(o, x, y, w, h, rr(x + 10, y + 18, w, h, r, '#000', ' opacity="0.3" filter="url(#pansh)"'));
-        L.over += rotG(o, x, y, w, h, rr(x, y, w, h, r, 'none', ` stroke="#fff" stroke-width="${st === 'gold' ? 10 : 14}"`) + (st === 'gold' ? rr(x - 14, y - 14, w + 28, h + 28, r + 12, 'none', ` stroke="${P.gold}" stroke-width="8"`) : ''));
+        const p = 24, pb = 110;
+        L.under += rotG(o, x, y, w, h, shadowR(x - p, y - p, w + 2 * p, h + p + pb, 6) + rr(x - p, y - p, w + 2 * p, h + p + pb, 6, '#FFFDF8'));
+        if (o.cap) L.over += rotG(o, x, y, w, h, T(o.cap, { x: cx, cy: y + h + pb / 2, size: 50, font: 'script', fill: P.xred, maxW: w - 20 }));
       }
-      if (o.pin) L.over += rotG(o, x, y, w, h, pin(cx, y - (st === 'pol' ? 26 : 0)));
-      if (o.tape) L.over += rotG(o, x, y, w, h, `<rect x="${cx - 80}" y="${y - (st === 'pol' ? 52 : 30)}" width="160" height="56" rx="4" fill="#FFF3C9" opacity="0.82" transform="rotate(-4 ${cx} ${y})"/>`);
+      if (st === 'card') { // ficha de receita com costura
+        const p = 30;
+        L.under += rotG(o, x, y, w, h, shadowR(x - p, y - p, w + 2 * p, h + 2 * p + (o.capH || 0), 10) + rr(x - p, y - p, w + 2 * p, h + 2 * p + (o.capH || 0), 10, '#FFFDF8'));
+        L.over += rotG(o, x, y, w, h, rr(x - p + 12, y - p + 12, w + 2 * p - 24, h + 2 * p - 24 + (o.capH || 0), 6, 'none', ` stroke="${P.xred}" stroke-width="4" stroke-dasharray="16 10"`) + (o.cap ? T(o.cap, { x: o.capX || cx, cy: y + h + (o.capH || 0) / 2 + 6, size: 56, font: 'script', fill: P.xred, maxW: w - 40 }) : ''));
+      }
+      if (st === 'circ') {
+        L.under += `<circle cx="${f(cx + 8)}" cy="${f(cy + 18)}" r="${f(R + 16)}" fill="#000" opacity="0.32" filter="url(#pansh)"/>`;
+        L.over += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(R + 7)}" fill="none" stroke="${o.ring || GOLD}" stroke-width="${o.ringW || 16}"/>` + (o.dash !== false ? `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(R - 8)}" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="2 16" stroke-linecap="round" opacity="0.9"/>` : '');
+        if (o.hang != null) { // bola de Natal pendurada
+          const top = cy - R - 16, cw = Math.max(70, R * 0.34), chh = cw * 0.55;
+          L.under += `<path d="M${f(cx)} ${f(o.hang)}V${f(top - chh)}" stroke="${GOLD}" stroke-width="4"/>`;
+          L.over += `<circle cx="${f(cx)}" cy="${f(top - chh - 10)}" r="${f(cw * 0.16)}" fill="none" stroke="${P.goldD}" stroke-width="5"/>` + rr(cx - cw / 2, top - chh, cw, chh, 8, GOLD) + rr(cx - cw / 2, top - chh * 0.32, cw, chh * 0.32, 4, P.goldD);
+          if (o.bow) L.over += K.bow(cx, top - chh + 6, cw * 1.1, o.bow);
+        }
+      }
+      if (st === 'plate') {
+        const rim = o.rim || 46;
+        L.under += `<circle cx="${f(cx + 8)}" cy="${f(cy + 20)}" r="${f(R + rim + 4)}" fill="#000" opacity="0.25" filter="url(#pansh)"/><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(R + rim)}" fill="#fff"/><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(R + rim - 10)}" fill="none" stroke="#EDE3D3" stroke-width="3"/>`;
+        L.over += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(R + 2)}" fill="none" stroke="#E4D7C3" stroke-width="5"/>`;
+        if (o.cutlery) L.top += cutlery(cx - R - rim - 70, cy, R * 1.5) + knife(cx + R + rim + 70, cy, R * 1.5);
+      }
+      if (st === 'arch') {
+        const ap = (d) => K.archPath(x - d, y - d, w + 2 * d, h + 2 * d);
+        L.under += `<path d="${ap(26)}" fill="#000" opacity="0.32" filter="url(#pansh)" transform="translate(8 18)"/><path d="${ap(26)}" fill="${o.mat || P.nightD}"/>`;
+        L.over += `<path d="${ap(6)}" fill="none" stroke="${GOLD}" stroke-width="12"/><path d="${ap(26)}" fill="none" stroke="${GOLD}" stroke-width="3"/><path d="${ap(-8)}" fill="none" stroke="#fff" stroke-width="2" opacity="0.6"/>`;
+        L.over += star(cx, y - 26, 26, GOLD, 0, false);
+      }
     }
-    function pin(cx, y) { // prendedor de madeira
-      return `<g><rect x="${cx - 15}" y="${y - 46}" width="30" height="78" rx="7" fill="#C98B4E"/><rect x="${cx - 15}" y="${y - 46}" width="13" height="78" rx="6" fill="#DFA569"/><circle cx="${cx}" cy="${y - 10}" r="6" fill="${P.goldD}"/></g>`;
+    function cutlery(cx, cy, h) { // garfo
+      const c = '#B9A88E';
+      return `<g><rect x="${f(cx - 9)}" y="${f(cy - h * 0.1)}" width="18" height="${f(h * 0.6)}" rx="9" fill="${c}"/><path d="M${f(cx - 26)} ${f(cy - h * 0.5)}V${f(cy - h * 0.22)}Q${f(cx - 26)} ${f(cy - h * 0.08)} ${f(cx)} ${f(cy - h * 0.06)}Q${f(cx + 26)} ${f(cy - h * 0.08)} ${f(cx + 26)} ${f(cy - h * 0.22)}V${f(cy - h * 0.5)}" fill="none" stroke="${c}" stroke-width="10" stroke-linecap="round"/><path d="M${f(cx)} ${f(cy - h * 0.5)}V${f(cy - h * 0.2)}" stroke="${c}" stroke-width="10" stroke-linecap="round"/></g>`;
     }
-    const X = (i) => i * SW;
-    const phrase = (L, cx, cy, txt, fill, o) => { L.top += tag(cx, cy, txt, Object.assign({ size: 70, fill, maxW: 900 }, o || {})); };
-    const script = (L, cx, cy, txt, o) => { L.top += T(txt, Object.assign({ x: cx, cy, size: 104, font: 'script', fill: '#fff', maxW: 920 }, o || {})); };
+    function knife(cx, cy, h) {
+      const c = '#B9A88E';
+      return `<g><rect x="${f(cx - 9)}" y="${f(cy)}" width="18" height="${f(h * 0.5)}" rx="9" fill="${c}"/><path d="M${f(cx - 10)} ${f(cy + 4)}V${f(cy - h * 0.5)}Q${f(cx + 24)} ${f(cy - h * 0.42)} ${f(cx + 16)} ${f(cy + 4)}Z" fill="${c}"/></g>`;
+    }
+    const label = (s, o) => T(up(s), Object.assign({ size: 28, font: 'f700', ls: 0.2, fill: GOLD }, o));
+    const holesOf = (slots) => slots.map(sl => { const h = new String(sl.shape === 'circle' ? K.circPath(sl.x + sl.w / 2, sl.y + sl.h / 2, sl.w / 2) : sl.shape === 'arch' ? K.archPath(sl.x, sl.y, sl.w, sl.h) : K.rrPath(sl.x, sl.y, sl.w, sl.h, sl.r || 0)); if (sl.rot) h.tr = `rotate(${sl.rot} ${sl.x + sl.w / 2} ${sl.y + sl.h / 2})`; return h; });
+    const DEFS = `<defs><filter id="pansh" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="16"/></filter>
+      <radialGradient id="bulbg"><stop offset="0" stop-color="#FFF3B0" stop-opacity="0.95"/><stop offset="1" stop-color="#FFC629" stop-opacity="0"/></radialGradient>
+      <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6D6" stop-opacity="0.38"/><stop offset="1" stop-color="#FFF6D6" stop-opacity="0"/></linearGradient>
+      <linearGradient id="fadeR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P.xred}" stop-opacity="0"/><stop offset="1" stop-color="${P.xred}" stop-opacity="1"/></linearGradient>
+      <linearGradient id="fadeK" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1A0710" stop-opacity="0"/><stop offset="1" stop-color="#1A0710" stop-opacity="0.85"/></linearGradient>
+      <linearGradient id="velvet" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8E0A1F"/><stop offset="0.5" stop-color="#D2193A"/><stop offset="1" stop-color="#8E0A1F"/></linearGradient>
+      <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9A6238"/><stop offset="1" stop-color="#4A2A16"/></linearGradient>
+      <pattern id="ging" width="64" height="64" patternUnits="userSpaceOnUse"><rect width="64" height="64" fill="#FFFDF8"/><rect width="32" height="64" fill="${P.xred}" opacity="0.42"/><rect width="64" height="32" fill="${P.xred}" opacity="0.42"/></pattern></defs>`;
+    function pageNums(col) { let s = ''; for (let k = 1; k < N; k++) s += T(`${String(k + 1).padStart(2, '0')} / ${N}`, { x: X(k) + 1030, cy: 1312, size: 24, font: 'f700', fill: col, anchor: 'end', ls: 0.12, opacity: 0.85 }); return s; }
+    function swipe(col, y) { y = y || 1300; return T('DESLIZE', { x: 900, cy: y, size: 26, font: 'f700', fill: col, anchor: 'end', ls: 0.22 }) + `<path d="M918 ${y}H1032M1012 ${y - 14}L1034 ${y}L1012 ${y + 14}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`; }
 
-    // ── blocos de composição (cada um ocupa 1 ou 2 páginas) ──
-    const B = {
-      coverSplit(L, i, v, th) { // capa: foto grande em cima (tela dividida) + título embaixo
-        const x0 = X(i);
-        photo(L, x0, 0, SW, 760, { r: 0, st: 'flat' });
-        L.over += `<path d="M${x0} 742 Q${x0 + 270} 792 ${x0 + 540} 752 T${x0 + 1080} 748 V790 H${x0}Z" fill="${th.base}"/><path d="M${x0} 742 Q${x0 + 270} 792 ${x0 + 540} 752 T${x0 + 1080} 748" fill="none" stroke="#fff" stroke-width="12"/>`;
-        L.over += K.holly(x0 + 150, 760, 120) + star(x0 + 960, 770, 44, P.yellow, 0, true);
-        L.top += criaStack(x0 + 540, 975, { top: v.top, main: v.title, scale: 1.15, maxW: 900, mainFill: th.mainFill, topFill: th.topFill });
-        script(L, x0 + 540, 1150, v.sub, { size: 80, maxW: 900 });
-      },
-      coverCross(L, i, v, th) { // capa: título à esquerda + polaroid que atravessa para a página 2
-        const x0 = X(i);
-        const lines = K.wrap(v.title.toLocaleUpperCase('pt-BR'), 'memo', 190, 560).slice(0, 3);
-        L.top += tag(x0 + 330, 300, v.top, { size: 60, fill: th.topFill, upper: false }) + K.santaHat(x0 + 330 - K.tagW(v.top, { size: 60, upper: false }) / 2 + 30, 258, 96, -22);
-        const y0 = 560 - (lines.length - 1) * 90;
-        lines.forEach((l, k) => { L.top += T(l, { x: x0 + 330, cy: y0 + k * 180, size: 190, font: 'memo', fill: '#fff', maxW: 580 }); });
-        script(L, x0 + 330, y0 + lines.length * 180 + 10, v.sub, { size: 84, maxW: 560, fill: P.gold });
-        photo(L, x0 + 690, 300, 780, 720, { st: 'pol', rot: 4, pin: true, cap: v.cap || '' });
-        L.top += star(x0 + 640, 250, 40, P.yellow, 0, true) + K.sparkle(x0 + 120, 960, 26, '#fff');
-        const x1 = X(i + 1);
-        photo(L, x1 + 520, 190, 480, 620, { rot: -3 });
-        phrase(L, x1 + 760, 1000, v.p[0], th.mainFill, { size: 64, maxW: 480 });
-        L.top += K.ornament(x1 + 480, 140, 52, P.gold, { string: 140 });
-      },
-      duo(L, i, v, th, t) {
-        const x0 = X(i);
-        photo(L, x0 + 100, 220, 440, 620, { st: 'pol', rot: -4, tape: true });
-        photo(L, x0 + 600, 430, 400, 600, { rot: 3 });
-        L.top += heart(x0 + 980, 380, 46, P.pink, 10, true) + star(x0 + 70, 1060, 34, P.yellow, 0, true);
-        phrase(L, x0 + 540, 1150, t, th.mainFill, { size: 66, maxW: 880 });
-      },
-      hero(L, i, v, th, t) { // foto gigante cruzando a divisa entre duas páginas
-        const x0 = X(i), x1 = X(i + 1);
-        script(L, x0 + 290, 560, t[0], { size: 100, maxW: 480 });
-        if (t[1]) L.top += tag(x0 + 290, 700, t[1], { size: 58, fill: th.topFill, maxW: 480 });
-        photo(L, x0 + 600, 240, 980, 760, { rot: -2 });
-        photo(L, x1 + 600, 220, 400, 400, { st: 'circ', bow: true });
-        photo(L, x1 + 590, 700, 420, 420, { rot: 4, r: 20 });
-        L.top += K.gift(x0 + 120, 960, 150, P.blue, P.yellow) + K.gift(x0 + 300, 1010, 110, P.purple, P.gold) + K.ornament(x0 + 290, 260, 60, P.gold, { string: 260 }) + sparkle(x1 + 560, 660, 24, P.gold);
-      },
-      line(L, i, v, th, t) { // varal de polaroids atravessando duas páginas
-        const x0 = X(i), y = 200, sag = 120;
-        const sy = (x) => { const u = ((x - x0) % SW) / SW; return y + sag * 4 * u * (1 - u); };
-        L.under += `<path d="M${x0 - 20} ${y} Q${x0 + 540} ${y + 2 * sag} ${x0 + 1080} ${y} Q${x0 + 1620} ${y + 2 * sag} ${x0 + 2180} ${y}" fill="none" stroke="#E9D9B8" stroke-width="5"/>`;
-        L.over += `<circle cx="${x0 + 1080}" cy="${y}" r="10" fill="${P.gold}"/>`;
-        [[300, -5], [780, 4], [1380, -3], [1860, 5]].forEach(([cx, rot], k) => {
-          const w = 360, h = 430, yy = sy(x0 + cx) + 34;
-          photo(L, x0 + cx - w / 2, yy, w, h, { st: 'pol', rot, pin: true });
-        });
-        phrase(L, x0 + 540, 1110, t[0], th.mainFill, { size: 64 });
-        phrase(L, x0 + 1620, 1110, t[1], th.topFill, { size: 64 });
-      },
-      trio(L, i, v, th, t) {
-        const x0 = X(i);
-        photo(L, x0 + 70, 200, 520, 880);
-        photo(L, x0 + 630, 200, 380, 420, { r: 24 });
-        photo(L, x0 + 630, 660, 380, 420, { r: 24 });
-        L.top += tag(x0 + 540, 1140, t, { size: 70, fill: th.mainFill, border: 8, maxW: 900 }) + K.santaHat(x0 + 540 - Math.min(900, K.tagW(t, { size: 70 })) / 2 + 30, 1090, 90, -20);
-      },
-      quote(L, i, v, th, t) {
-        const x0 = X(i);
-        L.top += K.holly(x0 + 540, 170, 110);
-        script(L, x0 + 540, 320, t[0], { size: 112 });
-        const lines = K.wrap(t[1], 'f600', 46, 860);
-        lines.forEach((l, k) => { L.top += T(l, { x: x0 + 540, cy: 450 + k * 62, size: 46, font: 'f600', fill: '#fff' }); });
-        photo(L, x0 + 110, 520 + lines.length * 62, 860, 1180 - (520 + lines.length * 62), { st: 'gold', r: 30 });
-      },
-      close(L, i, v, th) {
-        const x0 = X(i);
-        L.top += K.logoAt(x0 + 300, 150, 480, { mode: 'white', xmas: true });
-        script(L, x0 + 540, 690, v.end, { size: 130, maxW: 900 });
-        const lines = K.wrap(v.endBody, 'f600', 44, 840);
-        lines.forEach((l, k) => { L.top += T(l, { x: x0 + 540, cy: 820 + k * 60, size: 44, font: 'f600', fill: '#fff' }); });
-        L.top += (th.base === P.pine ? K.ornament(x0 + 120, 1130, 60, P.xred, { string: 80 }) + K.ornament(x0 + 250, 1170, 46, P.gold, { string: 60 }) : K.tree(x0 + 150, 1270, 300, { seed: 4 })) + K.gift(x0 + 790, 1140, 130, P.blue, P.yellow) + K.gift(x0 + 900, 1170, 100, P.pink, P.gold);
-        L.top += tag(x0 + 540, 1140, '#FelizNatalCRIA', { size: 50, fill: th.topFill, upper: false, font: 'f700' });
-      },
-    };
-    const SPAN = { coverSplit: 1, coverCross: 2, duo: 1, hero: 2, line: 2, trio: 1, quote: 1, close: 1 };
-
-    const BG = { red: P.xred, green: P.pine, night: P.night };
-    function panoT(id, name, cfg) {
-      const th = { base: BG[cfg.bg], mainFill: cfg.mainFill || P.orange, topFill: cfg.topFill || P.purple };
-      const build = (v) => {
-        const L = Lay(); let i = 0;
-        cfg.seq.forEach(([b, t]) => { B[b](L, i, v, th, t); i += SPAN[b]; });
-        return L;
-      };
-      const fields = [{ k: 'top', label: 'Etiqueta da capa', def: cfg.top || 'Creche Gilmar Ribeiro' }, { k: 'title', label: 'Título da capa', def: cfg.title }, { k: 'sub', label: 'Frase da capa', def: cfg.sub }, { k: 'end', label: 'Título final', def: cfg.end || 'Feliz Natal!' }, { k: 'endBody', label: 'Mensagem final', def: cfg.endBody }];
-      const val = (v) => { const o = {}; fields.forEach(f => { o[f.k] = v && v[f.k] != null ? v[f.k] : f.def; }); o.p = cfg.p || []; return o; };
-      let sc = null; // slots calculados só quando as fontes já estão carregadas
+    function panoT(id, name, fields, build) {
+      const val = (v) => { const o = {}; fields.forEach(fl => { o[fl.k] = v && v[fl.k] != null ? v[fl.k] : fl.def; }); return o; };
+      let sc = null;
       const tpl = add({ id, cat: 'pano', name, w: W, h: SH, slices: N, fields,
-        svg: (v0) => {
-          const v = val(v0); const L = build(v);
-          const holes = L.slots.map(sl => { const h = new String(sl.shape === 'circle' ? K.circPath(sl.x + sl.w / 2, sl.y + sl.h / 2, sl.w / 2) : K.rrPath(sl.x, sl.y, sl.w, sl.h, sl.r || 0)); if (sl.rot) h.tr = `rotate(${sl.rot} ${sl.x + sl.w / 2} ${sl.y + sl.h / 2})`; return h; });
-          let glow = ''; for (let k = 0; k < 6; k++) glow += `<circle cx="${700 + k * 1900}" cy="${k % 2 ? 380 : 900}" r="900" fill="url(#pglow)"/>`;
-          let lights = ''; for (let k = cfg.seq[0][0] === 'coverSplit' ? 1 : 0; k < N; k++) lights += K.lights(X(k) - 6, 18, X(k + 1) + 6, 18, 12, 26, { size: 20, wire: '#3A1A1A' });
-          let pages = ''; for (let k = 1; k < N; k++) pages += rr(X(k) + 930, 1268, 110, 52, 26, th.base) + T(`${k + 1}/${N}`, { x: X(k) + 985, cy: 1294, size: 30, font: 'f700', fill: '#fff' });
-          const swipe = `<g>${rr(X(0) + 770, 1250, 260, 70, 35, P.gold)}${T('Arraste', { x: X(0) + 870, cy: 1285, size: 38, font: 'f700', fill: ink })}<path d="M${X(0) + 952} 1270l18 15-18 15M${X(0) + 976} 1270l18 15-18 15" fill="none" stroke="${ink}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g>`;
-          const bg = `<defs><filter id="pansh" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="14"/></filter><radialGradient id="pglow"><stop offset="0" stop-color="#fff" stop-opacity="0.13"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>` +
-            K.bgFill(W, SH, cfg.bg, cfg.seed) + glow + L.under + K.snowHills(W, 1262, SH, cfg.seed + 7);
-          return K.withHoles(W, SH, holes, bg) + L.over + lights + L.top + pages + swipe;
-        }});
-      Object.defineProperty(tpl, 'slots', { get: () => sc || (sc = build(val()).slots), set: () => {} });
+        svg: (v0) => { const L = Lay(); const bg = build(L, val(v0)); return DEFS + K.withHoles(W, SH, holesOf(L.slots), bg + L.under) + L.over + L.top; } });
+      Object.defineProperty(tpl, 'slots', { get: () => { if (!sc) { const L = Lay(); build(L, val()); sc = L.slots; } return sc; }, set: () => {} });
     }
-    const p = { top: 'Creche Gilmar Ribeiro', endBody: 'Obrigado a todas as famílias, crianças e à nossa equipe por um Natal tão especial na Creche CRIA Gilmar Ribeiro.' };
-    panoT('carrossel01_nossa_equipe', 'Carrossel panorâmico · Nossa Equipe (capa com foto da equipe em cima)', Object.assign({}, p, {
-      bg: 'red', seed: 1401, title: 'Nossa Equipe', sub: 'quem faz o Natal acontecer', end: 'Obrigado, equipe!', endBody: 'Cada detalhe desta festa foi feito com amor por vocês. Feliz Natal!',
-      seq: [['coverSplit'], ['duo', 'Dedicação todos os dias'], ['hero', ['Feito com amor', 'Equipe da creche']], ['quote', ['Juntos somos mais', 'Professoras, auxiliares, cozinha, limpeza, portaria e direção: um time inteiro cuidando de cada criança.']], ['line', ['Sorrisos que acolhem', 'Mãos que cuidam']], ['trio', 'Time CRIA'], ['duo', 'Nosso time de Natal'], ['close']] }));
-    panoT('carrossel02_festa_de_natal', 'Carrossel panorâmico · Festa de Natal', Object.assign({}, p, {
-      bg: 'red', seed: 1402, title: 'Festa de Natal', sub: 'foi assim o nosso dia', p: ['Que dia especial!'],
-      seq: [['coverCross'], ['trio', 'Chegada das famílias'], ['line', ['Muita alegria', 'Momentos especiais']], ['quote', ['Um dia mágico', 'Música, abraços, brincadeiras e muito carinho com as nossas crianças.']], ['hero', ['Olha que lindo!', 'Festa de Natal']], ['duo', 'Natal em família'], ['close']] }));
-    panoT('carrossel03_apresentacoes', 'Carrossel panorâmico · Apresentações', Object.assign({}, p, {
-      bg: 'night', seed: 1403, mainFill: P.orange, topFill: P.xred, title: 'Apresentações', sub: 'nossos pequenos no palco', p: ['Brilharam!'],
-      seq: [['coverCross'], ['line', ['Que talento!', 'Cantando o Natal']], ['trio', 'Show das turmas'], ['hero', ['Aplausos!', 'No palco']], ['quote', ['Orgulho de vocês', 'Cada ensaio virou um momento inesquecível para as famílias.']], ['duo', 'Estrelas da creche'], ['close']] }));
-    panoT('carrossel04_decoracao', 'Carrossel panorâmico · Decoração de Natal', Object.assign({}, p, {
-      bg: 'green', seed: 1404, mainFill: P.xred, topFill: P.purple, title: 'Decoração de Natal', sub: 'cada cantinho com carinho', p: ['Feita com amor'],
-      seq: [['coverCross'], ['hero', ['Espírito natalino', 'Decoração']], ['duo', 'Detalhes que encantam'], ['line', ['Feito pelas crianças', 'Arte e criatividade']], ['quote', ['A creche brilhou', 'Árvore, enfeites e luzes preparados com muito cuidado pela equipe e pelas crianças.']], ['trio', 'Cantinhos de Natal'], ['close']] }));
-    panoT('carrossel05_ceia_bolo_e_comida', 'Carrossel panorâmico · Ceia, bolo e comida', Object.assign({}, p, {
-      bg: 'red', seed: 1405, mainFill: P.orange, topFill: P.pink, title: 'Ceia de Natal', sub: 'hora de comer!', p: ['Que delícia!'],
-      seq: [['coverCross'], ['duo', 'Mesa preparada'], ['line', ['Bolo de Natal', 'Lanche especial']], ['trio', 'Comida feita com carinho'], ['hero', ['Hummm!', 'Bolo de Natal']], ['quote', ['Partilhar é Natal', 'Agradecemos à equipe da cozinha por cada prato preparado com tanto amor.']], ['close']] }));
-    panoT('carrossel06_presenca_especial', 'Carrossel panorâmico · Presença especial (Prefeita e Secretária)', Object.assign({}, p, {
-      bg: 'night', seed: 1406, mainFill: P.xred, topFill: P.purple, title: 'Presença especial', sub: 'visitas que alegraram a festa', p: ['Muito obrigado!'],
-      seq: [['coverCross'], ['hero', ['Prefeita', 'Fátima Rezende']], ['duo', 'Prefeita Fátima Rezende'], ['hero', ['Secretária', 'Elizaneide']], ['line', ['Secretária Elizaneide', 'Juntos pela educação']], ['close']] }));
+    const FLD = (title, sub, end, endBody) => [{ k: 'title', label: 'Título da capa', def: title }, { k: 'sub', label: 'Frase da capa', def: sub }, { k: 'end', label: 'Título final', def: end }, { k: 'endBody', label: 'Mensagem final', def: endBody }];
+
+    // ───── 1 · NOSSA EQUIPE · revista (vermelho e dourado, palavras gigantes) ─────
+    panoT('carrossel01_nossa_equipe', 'Nossa Equipe · capa de revista com a foto da equipe em cima', FLD('Equipe', 'Nossa', 'Obrigado, equipe!', 'Cada detalhe desta festa foi feito com amor por vocês. Feliz Natal!'), (L, v) => {
+      let bg = K.bgFill(W, SH, 'red', 1501) + `<path d="M0 46H${W}M0 1304H${W}" stroke="${GOLD}" stroke-width="3" opacity="0.8"/>`;
+      // capa: foto da equipe ocupa o topo e se funde no vermelho
+      photo(L, 0, 0, 1080, 860, { st: 'flat' });
+      L.over += `<rect x="0" y="560" width="1080" height="302" fill="url(#fadeR)"/>` + K.lights(-10, 10, 1090, 10, 13, 22, { size: 20, wire: '#3A1A1A' });
+      L.top += label('Creche CRIA Gilmar Ribeiro · Natal', { x: 540, cy: 846, size: 28 });
+      L.top += T(up(v.title), { x: 540, cy: 1100, size: 330, font: 'memo', fill: CREAM, maxW: 980, ls: 0.03 });
+      L.top += T(v.sub, { x: 330, cy: 935, size: 150, font: 'script', fill: '#fff', maxW: 560, stroke: P.xred, sw: 16, rot: -6 });
+      L.top += star(905, 930, 34, GOLD, 0, false) + K.sparkle(960, 990, 18, '#fff') + swipe(GOLD, 1290) + K.mark(50, 1262, 40, CREAM);
+      // 2–3: foto gigante atravessando + par vertical
+      photo(L, X(1) + 70, 120, 1560, 900, { r: 10 });
+      photo(L, X(2) + 660, 120, 360, 430, { r: 10 }); photo(L, X(2) + 660, 590, 360, 430, { r: 10 });
+      L.top += T('Quem faz a', { x: X(1) + 80, cy: 1120, size: 74, font: 'script', fill: '#fff', anchor: 'start' }) + T('MAGIA ACONTECER', { x: X(1) + 80, cy: 1225, size: 118, font: 'memo', fill: CREAM, anchor: 'start', maxW: 920, ls: 0.02 });
+      L.top += T('DEDICAÇÃO', { x: X(2) + 540, cy: 1180, size: 200, font: 'memo', fill: GOLD, maxW: 960, ls: 0.04 });
+      // 4: página cheia
+      photo(L, X(3), 0, 1080, 1350, { st: 'flat' });
+      L.over += `<rect x="${X(3)}" y="820" width="1080" height="530" fill="url(#fadeK)"/>` + rr(X(3) + 36, 36, 1008, 1278, 6, 'none', ` stroke="${GOLD}" stroke-width="3"`);
+      L.top += T('CARINHO', { x: X(3) + 540, cy: 1130, size: 250, font: 'memo', fill: '#fff', maxW: 960, ls: 0.04 }) + T('em cada detalhe', { x: X(3) + 540, cy: 1255, size: 64, font: 'script', fill: GOLD });
+      // 5: mosaico editorial
+      photo(L, X(4) + 60, 90, 590, 1000, { r: 10 }); photo(L, X(4) + 680, 90, 340, 480, { r: 10 }); photo(L, X(4) + 680, 610, 340, 480, { r: 10 });
+      L.top += T('ALEGRIA', { x: X(4) + 60, cy: 1205, size: 170, font: 'memo', fill: CREAM, anchor: 'start', ls: 0.03 }) + T('que contagia', { x: X(4) + 1020, cy: 1215, size: 62, font: 'script', fill: GOLD, anchor: 'end' });
+      // 6–7: círculo dividido entre as páginas
+      photo(L, X(6) - 460, 170, 920, 920, { st: 'circ', ringW: 14 });
+      photo(L, X(5) + 70, 170, 470, 600, { r: 10 });
+      L.top += T('UNIÃO', { x: X(5) + 70, cy: 920, size: 190, font: 'memo', fill: GOLD, anchor: 'start', ls: 0.04 }) + T('faz a força', { x: X(5) + 80, cy: 1040, size: 66, font: 'script', fill: '#fff', anchor: 'start' });
+      photo(L, X(6) + 560, 560, 460, 560, { r: 10 });
+      L.top += T('juntos', { x: X(6) + 790, cy: 260, size: 100, font: 'script', fill: '#fff' }) + T('SOMOS MAIS', { x: X(6) + 790, cy: 400, size: 116, font: 'memo', fill: CREAM, maxW: 460 });
+      // 8: grade 2×2 grande
+      [[60, 70], [555, 70], [60, 615], [555, 615]].forEach(([a, b]) => photo(L, X(7) + a, b, 465, 525, { r: 10 }));
+      L.top += T('TIME CRIA', { x: X(7) + 540, cy: 1232, size: 150, font: 'memo', fill: CREAM, ls: 0.06 }) + K.santaHat(X(7) + 250, 1150, 110, -20);
+      // 9: retrato com passe-partout
+      L.under += shadowR(X(8) + 90, 80, 900, 1060, 6, 0.3) + rr(X(8) + 90, 80, 900, 1060, 6, CREAM);
+      photo(L, X(8) + 140, 130, 800, 880, { st: 'flat' });
+      L.over += rr(X(8) + 140, 130, 800, 880, 0, 'none', ` stroke="${GOLD}" stroke-width="4"`) + T('Feito com amor', { x: X(8) + 540, cy: 1075, size: 62, font: 'script', fill: P.xred });
+      L.top += label('Equipe da creche · Natal', { x: X(8) + 540, cy: 1222, size: 30, fill: CREAM });
+      // 10: encerramento
+      L.top += K.logoAt(X(9) + 310, 110, 460, { mode: 'white', xmas: true });
+      L.top += T(v.end, { x: X(9) + 540, cy: 720, size: 124, font: 'script', fill: '#fff', maxW: 940 });
+      K.wrap(v.endBody, 'f600', 44, 820).forEach((l, k) => { L.top += T(l, { x: X(9) + 540, cy: 870 + k * 62, size: 44, font: 'f600', fill: CREAM }); });
+      L.top += label('#NatalCRIA  ·  Creche Gilmar Ribeiro', { x: X(9) + 540, cy: 1180, size: 26 }) + star(X(9) + 540, 1080, 26, GOLD, 0, false);
+      L.top += pageNums(CREAM);
+      return bg;
+    });
+
+    // ───── 2 · FESTA DE NATAL · nosso filme (película contínua) ─────
+    panoT('carrossel02_festa_de_natal', 'Festa de Natal · nosso filme de Natal (película contínua)', FLD('Festa de Natal', 'os melhores momentos', 'Fim', 'Até o próximo Natal! Obrigado a todas as famílias que fizeram parte desta história.'), (L, v) => {
+      let bg = K.bgFill(W, SH, 'red', 1502);
+      const y0 = 330, y1 = 1230, END = X(9) - 40;
+      bg += `<rect x="0" y="${y0}" width="${END}" height="${y1 - y0}" fill="#1D1424"/>`;
+      for (let x = 10; x < END - 40; x += 66) bg += rr(x, y0 + 16, 34, 40, 7, CREAM, ' opacity="0.92"') + rr(x, y1 - 56, 34, 40, 7, CREAM, ' opacity="0.92"');
+      bg += `<path d="M${END} ${y0}l40 ${(y1 - y0) / 4}l-40 ${(y1 - y0) / 4}l40 ${(y1 - y0) / 4}l-40 ${(y1 - y0) / 4}Z" fill="#1D1424"/>`;
+      // capa
+      L.top += label('Creche CRIA Gilmar Ribeiro apresenta', { x: 540, cy: 74, size: 26, fill: CREAM });
+      const words = v.title.split(' '); const first = up(words[0]); const rest = words.slice(1).join(' ');
+      L.top += T(first, { x: 540, cy: 180, size: 190, font: 'memo', fill: CREAM, maxW: 960, ls: 0.05 }) + (rest ? T(rest, { x: 700, cy: 272, size: 96, font: 'script', fill: GOLD, maxW: 600, stroke: P.xred, sw: 12 }) : '');
+      // frames da película (passam de uma página para a outra)
+      const fw = [940, 620, 900, 520, 860, 640, 920, 560, 900, 700, 620];
+      let x = 70; const fy = y0 + 84, fh = (y1 - y0) - 168;
+      const fr = []; for (let q = 0; q < 99; q++) { const w = fw[q % fw.length]; if (x + w > END - 120) { if (END - 110 - x > 380) fr.push([x, END - 110 - x]); else fr[fr.length - 1][1] = END - 110 - fr[fr.length - 1][0]; break; } fr.push([x, w]); x += w + 60; }
+      fr.forEach(([a, w]) => { photo(L, a, fy, w, fh, { st: 'film' }); L.over += rr(a, fy, w, fh, 0, 'none', ' stroke="#000" stroke-width="4" opacity="0.5"'); });
+      L.top += T(v.sub, { x: 330, cy: 1292, size: 56, font: 'script', fill: '#fff' }) + swipe(GOLD, 1296);
+      const cenas = ['Chegada', 'Abraços', 'Música', 'Brincadeiras', 'Papai Noel', 'Sorrisos', 'Família', 'Magia'];
+      for (let k = 1; k < 9; k++) {
+        L.top += T(`Cena ${k + 1}`, { x: X(k) + 70, cy: 268, size: 28, font: 'f700', fill: GOLD, anchor: 'start', ls: 0.2 }) + T(cenas[k - 1], { x: X(k) + 70, cy: 170, size: 120, font: 'memo', fill: CREAM, anchor: 'start', ls: 0.03, maxW: 900 });
+      }
+      L.top += K.lights(-10, 10, W + 10, 10, 90, 18, { size: 18, wire: '#3A1A1A' });
+      // créditos finais
+      const x9 = X(9);
+      L.top += T(v.end, { x: x9 + 540, cy: 330, size: 260, font: 'script', fill: '#fff' });
+      const cred = [['Direção', 'Equipe da creche'], ['Elenco', 'Nossas crianças'], ['Participação especial', 'As famílias'], ['Trilha sonora', 'Muito amor e alegria']];
+      cred.forEach(([a, b], k) => { L.top += label(a, { x: x9 + 540, cy: 560 + k * 120, size: 24 }) + T(b, { x: x9 + 540, cy: 605 + k * 120, size: 48, font: 'f600', fill: CREAM }); });
+      K.wrap(v.endBody, 'f600', 34, 760).forEach((l, k) => { L.top += T(l, { x: x9 + 540, cy: 1080 + k * 48, size: 34, font: 'f600', fill: '#fff', opacity: 0.9 }); });
+      L.top += K.mark(x9 + 60, 1262, 40, CREAM);
+      L.top += pageNums(CREAM);
+      return bg;
+    });
+
+    // ───── 3 · APRESENTAÇÕES · palco (cortinas, holofotes, camarim) ─────
+    panoT('carrossel03_apresentacoes', 'Apresentações · palco com cortinas, holofotes e luzes de camarim', FLD('Apresentações', 'Nossos pequenos no palco', 'Bravo!', 'Obrigado, pequenos artistas! Vocês encheram a nossa festa de alegria.'), (L, v) => {
+      let bg = K.bgFill(W, SH, 'night', 1503);
+      for (let k = 0; k < 14; k++) { const cx = 380 + k * 760, tw = 70, bw = 520; bg += `<path d="M${cx - tw} 120L${cx + tw} 120L${cx + bw} 1150L${cx - bw} 1150Z" fill="url(#beam)" opacity="${k % 2 ? 0.7 : 1}"/>`; }
+      bg += `<rect x="0" y="1140" width="${W}" height="210" fill="url(#floor)"/>`;
+      for (let yy of [1190, 1250, 1320]) bg += `<path d="M0 ${yy}H${W}" stroke="#3A2010" stroke-width="3" opacity="0.6"/>`;
+      for (let xx = 0; xx < W; xx += 240) bg += `<path d="M${xx} 1140L${xx - 60} 1350" stroke="#3A2010" stroke-width="2" opacity="0.35"/>`;
+      bg += `<rect x="0" y="1134" width="${W}" height="12" fill="${GOLD}"/>`;
+      // bambinela (valance) contínua
+      let val = `<rect x="0" y="0" width="${W}" height="70" fill="url(#velvet)"/>`;
+      for (let xx = 0; xx < W; xx += 180) val += `<path d="M${xx} 60Q${xx + 90} 190 ${xx + 180} 60Z" fill="${P.xred}"/><path d="M${xx} 60Q${xx + 90} 190 ${xx + 180} 60" fill="none" stroke="${GOLD}" stroke-width="8"/><circle cx="${xx + 180}" cy="66" r="12" fill="${GOLD}"/>`;
+      const drape = (x0, side) => { let s = ''; const w = 250; for (let k = 0; k < 4; k++) { const xa = side < 0 ? x0 + k * w / 4 : x0 - (k + 1) * w / 4; s += `<path d="M${xa} 0H${xa + w / 4}V1140Q${xa + w / 8} 1100 ${xa} 1140Z" fill="url(#velvet)"/>`; } const tx = side < 0 ? x0 + w - 20 : x0 - w + 20; return s + `<path d="M${tx - 26} 640Q${tx} 670 ${tx + 26} 640" stroke="${GOLD}" stroke-width="14" fill="none"/><circle cx="${tx}" cy="660" r="16" fill="${GOLD}"/>`; };
+      // capa: cortinas abertas + foto no palco + letreiro
+      photo(L, 260, 250, 560, 640, { st: 'marquee' });
+      L.over += drape(0, -1) + drape(1080, 1);
+      L.top += rr(150, 940, 780, 170, 24, P.xred, ` stroke="${GOLD}" stroke-width="8"`) + bulbs(150, 940, 780, 170, 66) + T(up(v.title), { x: 540, cy: 1028, size: 120, font: 'memo', fill: '#fff', maxW: 680, ls: 0.04 });
+      L.top += T(v.sub, { x: 540, cy: 1238, size: 66, font: 'script', fill: CREAM, maxW: 900 }) + swipe(GOLD, 1318);
+      // 2–3: telão atravessando
+      photo(L, X(1) + 130, 250, 1300, 760, { st: 'marquee' });
+      photo(L, X(2) + 540, 250, 460, 560, { st: 'marquee' });
+      L.top += T('Que talento!', { x: X(2) + 770, cy: 960, size: 82, font: 'script', fill: '#fff', maxW: 460 });
+      // 4: proscênio em arco com holofote
+      photo(L, X(3) + 190, 200, 700, 900, { st: 'arch', mat: P.nightD });
+      L.top += T('NO PALCO', { x: X(3) + 540, cy: 1240, size: 120, font: 'memo', fill: CREAM, ls: 0.08 });
+      // 5–6: três quadros em sequência
+      photo(L, X(4) + 120, 270, 600, 760, { st: 'marquee' }); photo(L, X(4) + 860, 270, 600, 760, { st: 'marquee' }); photo(L, X(5) + 600, 270, 400, 760, { st: 'marquee' });
+      L.top += T('Cantando o Natal', { x: X(4) + 540, cy: 1240, size: 74, font: 'script', fill: '#fff' }) + T('APLAUSOS!', { x: X(5) + 540, cy: 1240, size: 120, font: 'memo', fill: GOLD, ls: 0.06 });
+      // 7: holofote circular
+      photo(L, X(6) + 140, 200, 800, 800, { st: 'circ', ring: GOLD, ringW: 20 });
+      L.top += [[X(6) + 110, 230], [X(6) + 980, 260], [X(6) + 120, 960], [X(6) + 960, 980]].map(([a, b], k) => star(a, b, 30 - k * 3, GOLD, k * 9, false)).join('') + T('Estrelas da creche', { x: X(6) + 540, cy: 1240, size: 76, font: 'script', fill: CREAM });
+      // 8–9: grande + vertical
+      photo(L, X(7) + 90, 250, 560, 760, { st: 'marquee' }); photo(L, X(7) + 790, 250, 1240, 760, { st: 'marquee' });
+      L.top += T('Brilharam!', { x: X(8) + 540, cy: 1240, size: 86, font: 'script', fill: '#fff' });
+      // 10: cortinas se fechando
+      const x9 = X(9);
+      L.over += drape(x9, -1) + drape(x9 + 1080, 1);
+      L.top += K.logoAt(x9 + 400, 150, 280, { mode: 'white', xmas: true }) + T(v.end, { x: x9 + 540, cy: 540, size: 170, font: 'script', fill: '#fff', maxW: 560 });
+      K.wrap(v.endBody, 'f600', 36, 520).forEach((l, k) => { L.top += T(l, { x: x9 + 540, cy: 760 + k * 52, size: 36, font: 'f600', fill: CREAM }); });
+      L.over += val; L.top += pageNums(CREAM);
+      return bg;
+    });
+
+    // ───── 4 · DECORAÇÃO · bolas de Natal gigantes e vitrines ─────
+    panoT('carrossel04_decoracao', 'Decoração · bolas de Natal gigantes e vitrines', FLD('Decoração', 'de Natal', 'Feliz Natal!', 'Cada cantinho da creche foi enfeitado com carinho pela equipe e pelas crianças.'), (L, v) => {
+      let bg = K.bgFill(W, SH, 'green', 1504);
+      const pts = []; for (let xx = -40; xx <= W + 40; xx += 270) pts.push([xx, (xx / 270) % 2 ? 40 : 70]);
+      L.top += K.garland(pts, { seed: 4, th: 40 });
+      // capa
+      photo(L, 150, 210, 780, 780, { st: 'circ', hang: 0, bow: P.xred, ringW: 18 });
+      L.top += label('Creche CRIA Gilmar Ribeiro', { x: 540, cy: 1036, size: 28 }) + T(up(v.title), { x: 540, cy: 1130, size: 160, font: 'memo', fill: CREAM, maxW: 960, ls: 0.04 }) + T(v.sub, { x: 660, cy: 1222, size: 84, font: 'script', fill: GOLD, stroke: P.pine, sw: 12 }) + swipe(CREAM, 1316);
+      // 2: bola + vitrine
+      photo(L, X(1) + 60, 380, 520, 520, { st: 'circ', hang: 0, ringW: 14 });
+      photo(L, X(1) + 640, 250, 380, 780, { st: 'arch', mat: P.pineD });
+      L.top += T('Cada cantinho', { x: X(1) + 320, cy: 1060, size: 70, font: 'script', fill: '#fff' }) + T('COM CARINHO', { x: X(1) + 320, cy: 1160, size: 96, font: 'memo', fill: GOLD, ls: 0.05 });
+      // 3–4: bola gigante dividida entre as páginas
+      photo(L, X(3) - 440, 260, 880, 880, { st: 'circ', hang: 0, bow: P.xred, ringW: 18 });
+      photo(L, X(2) + 90, 360, 300, 300, { st: 'circ', hang: 0, ringW: 10, dash: false });
+      L.top += T('Brilho', { x: X(2) + 240, cy: 820, size: 104, font: 'script', fill: GOLD });
+      photo(L, X(3) + 590, 640, 400, 400, { st: 'circ', hang: 0, ringW: 12 });
+      L.top += T('EM TODO', { x: X(3) + 790, cy: 300, size: 110, font: 'memo', fill: CREAM }) + T('lugar', { x: X(3) + 790, cy: 420, size: 90, font: 'script', fill: '#fff' });
+      // 5: duas vitrines
+      photo(L, X(4) + 70, 230, 450, 860, { st: 'arch', mat: P.pineD }); photo(L, X(4) + 560, 230, 450, 860, { st: 'arch', mat: P.pineD });
+      L.top += T('VITRINE DE NATAL', { x: X(4) + 540, cy: 1240, size: 104, font: 'memo', fill: CREAM, ls: 0.05 });
+      // 6–7: cortina de bolas
+      [[X(5) + 70, 300, 480], [X(5) + 600, 600, 440], [X(6) - 200, 200, 400], [X(6) + 260, 520, 520], [X(6) + 820, 260, 240]].forEach(([a, b, d], k) => photo(L, a, b, d, d, { st: 'circ', hang: 0, ringW: 12, bow: k === 3 ? P.xred : null }));
+      L.top += T('Detalhes', { x: X(5) + 300, cy: 1000, size: 100, font: 'script', fill: '#fff' }) + T('QUE ENCANTAM', { x: X(6) + 540, cy: 1200, size: 110, font: 'memo', fill: GOLD, ls: 0.05 });
+      // 8: uma bola enorme
+      photo(L, X(7) + 110, 170, 860, 860, { st: 'circ', hang: 0, bow: P.xred, ringW: 18 });
+      L.top += T('Encanto', { x: X(7) + 540, cy: 1180, size: 120, font: 'script', fill: '#fff' });
+      // 9: grande vitrine
+      photo(L, X(8) + 140, 220, 800, 900, { st: 'arch', mat: P.pineD });
+      L.top += T('FEITA PELAS CRIANÇAS', { x: X(8) + 540, cy: 1248, size: 80, font: 'memo', fill: CREAM, ls: 0.05 });
+      // 10
+      const x9 = X(9);
+      L.top += K.ornament(x9 + 220, 330, 80, P.xred, { string: 330 }) + K.ornament(x9 + 860, 260, 66, P.gold, { string: 260 }) + K.ornament(x9 + 760, 420, 46, P.blue, { string: 420 });
+      L.top += K.logoAt(x9 + 330, 420, 420, { mode: 'white', xmas: true }) + T(v.end, { x: x9 + 540, cy: 900, size: 130, font: 'script', fill: '#fff', maxW: 940 });
+      K.wrap(v.endBody, 'f600', 40, 800).forEach((l, k) => { L.top += T(l, { x: x9 + 540, cy: 1040 + k * 56, size: 40, font: 'f600', fill: CREAM }); });
+      L.top += pageNums(CREAM);
+      return bg;
+    });
+
+    // ───── 5 · CEIA · toalha xadrez, pratos e fichas de receita ─────
+    panoT('carrossel05_ceia_bolo_e_comida', 'Ceia, bolo e comida · toalha xadrez, pratos e fichas de receita', FLD('Ceia', 'de Natal', 'Obrigado, cozinha!', 'Cada prato foi preparado com muito carinho para as nossas crianças.'), (L, v) => {
+      let bg = `<rect width="${W}" height="${SH}" fill="${CREAM}"/>` + K.pattern(W, SH, 'snowflakes', 1505, P.xred, 0.07);
+      bg += `<rect x="0" y="930" width="${W}" height="420" fill="url(#ging)"/>`;
+      for (let xx = 0; xx < W; xx += 44) bg += `<circle cx="${xx + 22}" cy="930" r="22" fill="#fff"/>`;
+      bg += `<rect x="0" y="906" width="${W}" height="24" fill="#fff"/>`;
+      const red = P.xred;
+      // capa: prato grande na mesa
+      L.top += label('Creche CRIA Gilmar Ribeiro', { x: 540, cy: 92, size: 28, fill: P.goldD }) + T(up(v.title), { x: 540, cy: 250, size: 230, font: 'memo', fill: red, ls: 0.08 }) + T(v.sub, { x: 640, cy: 370, size: 96, font: 'script', fill: INK, stroke: CREAM, sw: 12 });
+      photo(L, 250, 500, 580, 580, { st: 'plate', rim: 54, cutlery: true });
+      L.top += rr(780, 1250, 260, 70, 35, red) + T('DESLIZE  ›', { x: 910, cy: 1285, size: 30, font: 'f700', fill: '#fff', ls: 0.14 });
+      // 2–3: ficha de receita atravessando + prato
+      photo(L, X(1) + 120, 120, 1320, 680, { st: 'card', rot: -1.5, capH: 80, cap: 'Mesa preparada com amor', capX: X(1) + 560 });
+      photo(L, X(2) + 600, 600, 380, 380, { st: 'plate', rim: 40 });
+      L.top += T('Que delícia!', { x: X(2) + 790, cy: 300, size: 92, font: 'script', fill: red, maxW: 460 });
+      // 4: prato gigante
+      L.top += T('Hummm!', { x: X(3) + 540, cy: 180, size: 120, font: 'script', fill: red });
+      photo(L, X(3) + 170, 330, 740, 740, { st: 'plate', rim: 56, cutlery: true });
+      // 5–6: três pratos em fila
+      photo(L, X(4) + 120, 520, 520, 520, { st: 'plate' }); photo(L, X(5) - 230, 380, 460, 460, { st: 'plate' }); photo(L, X(5) + 430, 560, 520, 520, { st: 'plate' });
+      L.top += T('HORA DO LANCHE', { x: X(4) + 380, cy: 230, size: 120, font: 'memo', fill: red, ls: 0.05, maxW: 700 }) + T('bolo de Natal', { x: X(5) + 690, cy: 260, size: 90, font: 'script', fill: INK });
+      // 7: duas fichas
+      photo(L, X(6) + 90, 150, 420, 560, { st: 'card', rot: -3, capH: 80, cap: 'Doces' }); photo(L, X(6) + 580, 230, 420, 560, { st: 'card', rot: 3, capH: 80, cap: 'Salgados' });
+      L.top += tag(X(6) + 540, 1130, 'Feito com carinho', { size: 70, fill: red, upper: false, font: 'script', padX: 40 });
+      // 8–9: grande atravessando + prato
+      photo(L, X(7) + 80, 450, 440, 440, { st: 'plate', rim: 44 });
+      photo(L, X(7) + 700, 130, 1000, 700, { st: 'card', rot: 1.5, capH: 80, cap: 'Partilhar é Natal', capX: X(8) + 300 });
+      L.top += T('MESA FARTA', { x: X(8) + 820, cy: 1150, size: 96, font: 'memo', fill: '#fff', ls: 0.05, stroke: red, sw: 18 });
+      // 10
+      const x9 = X(9);
+      L.top += K.logoAt(x9 + 290, 90, 500, { xmas: true }) + T(v.end, { x: x9 + 540, cy: 650, size: 104, font: 'script', fill: red, maxW: 960 });
+      K.wrap(v.endBody, 'f600', 40, 820).forEach((l, k) => { L.top += T(l, { x: x9 + 540, cy: 780 + k * 56, size: 40, font: 'f600', fill: INK }); });
+      L.top += cutlery(x9 + 440, 1120, 220) + knife(x9 + 640, 1120, 220) + `<circle cx="${x9 + 540}" cy="1120" r="70" fill="#fff" stroke="#EDE3D3" stroke-width="6"/>` + heart(x9 + 540, 1120, 50, red, 0, false);
+      L.top += pageNums(red);
+      return bg;
+    });
+
+    // ───── 6 · PRESENÇA ESPECIAL · azul-noite e dourado, retratos em arco ─────
+    panoT('carrossel06_presenca_especial', 'Presença especial · Prefeita Fátima Rezende e Secretária Elizaneide (azul e dourado)', FLD('Presença', 'especial', 'Muito obrigado!', 'Agradecemos a presença da Prefeita Fátima Rezende e da Secretária Elizaneide na nossa Festa de Natal.'), (L, v) => {
+      let bg = K.bgFill(W, SH, 'night', 1506) + `<path d="M0 40H${W}M0 52H${W}M0 1298H${W}M0 1310H${W}" stroke="${GOLD}" stroke-width="3" opacity="0.85"/>`;
+      // capa
+      L.top += label('Creche CRIA Gilmar Ribeiro', { x: 540, cy: 110, size: 26 });
+      photo(L, 220, 200, 640, 800, { st: 'arch' });
+      L.top += T(up(v.title), { x: 540, cy: 1120, size: 170, font: 'memo', fill: GOLD, ls: 0.06, maxW: 960 }) + T(v.sub, { x: 540, cy: 1212, size: 90, font: 'script', fill: '#fff', stroke: P.nightD, sw: 12 }) + swipe(GOLD, 1266);
+      const nameplate = (x, y, role, name, anchor) => T(role, { x, cy: y, size: 84, font: 'script', fill: '#fff', anchor }) + T(up(name), { x, cy: y + 110, size: 112, font: 'memo', fill: GOLD, anchor, ls: 0.04, maxW: 940 });
+      // 2–3: Prefeita
+      photo(L, X(1) + 80, 170, 1440, 820, { st: 'gold', r: 6 });
+      L.top += nameplate(X(1) + 80, 1110, 'Prefeita', 'Fátima Rezende', 'start');
+      photo(L, X(2) + 580, 170, 420, 820, { st: 'arch' });
+      L.top += T('Presença que inspira', { x: X(2) + 540, cy: 1170, size: 76, font: 'script', fill: CREAM });
+      // 4: retrato redondo com estrelas
+      photo(L, X(3) + 170, 170, 740, 740, { st: 'circ', ringW: 14 });
+      for (let k = 0; k < 9; k++) { const a = Math.PI * (0.12 + k * 0.095); L.top += star(X(3) + 540 + 450 * Math.cos(a), 540 + 450 * Math.sin(a) * 0.98, 16 + (k % 2) * 6, GOLD, 0, false); }
+      L.top += T('JUNTOS PELA', { x: X(3) + 540, cy: 1100, size: 110, font: 'memo', fill: CREAM, ls: 0.06 }) + T('educação', { x: X(3) + 540, cy: 1210, size: 96, font: 'script', fill: GOLD });
+      // 5: par vertical
+      photo(L, X(4) + 70, 110, 450, 900, { st: 'gold', r: 6 }); photo(L, X(4) + 560, 110, 450, 900, { st: 'gold', r: 6 });
+      L.top += T('Momentos especiais', { x: X(4) + 540, cy: 1170, size: 84, font: 'script', fill: '#fff' });
+      // 6–7: Secretária (espelhado)
+      photo(L, X(5) + 80, 170, 420, 820, { st: 'arch' });
+      L.top += T('Com carinho', { x: X(5) + 290, cy: 1170, size: 76, font: 'script', fill: CREAM });
+      photo(L, X(5) + 560, 170, 1440, 820, { st: 'gold', r: 6 });
+      L.top += nameplate(X(6) + 1000, 1110, 'Secretária', 'Elizaneide', 'end');
+      // 8: três em escada
+      photo(L, X(7) + 70, 120, 600, 520, { st: 'gold', r: 6 }); photo(L, X(7) + 410, 700, 600, 420, { st: 'gold', r: 6 });
+      L.top += T('Visitas que', { x: X(7) + 850, cy: 300, size: 76, font: 'script', fill: '#fff', maxW: 330 }) + T('ALEGRAM', { x: X(7) + 850, cy: 420, size: 110, font: 'memo', fill: GOLD, maxW: 330 }) + T('A FESTA', { x: X(7) + 220, cy: 900, size: 110, font: 'memo', fill: CREAM, maxW: 300 });
+      // 9: página cheia com moldura dourada
+      photo(L, X(8), 0, 1080, 1350, { st: 'flat' });
+      L.over += `<rect x="${X(8)}" y="860" width="1080" height="490" fill="url(#fadeK)"/>` + rr(X(8) + 40, 40, 1000, 1270, 4, 'none', ` stroke="${GOLD}" stroke-width="4"`) + rr(X(8) + 56, 56, 968, 1238, 2, 'none', ` stroke="${GOLD}" stroke-width="2"`);
+      L.top += T('Uma tarde', { x: X(8) + 540, cy: 1080, size: 90, font: 'script', fill: '#fff' }) + T('INESQUECÍVEL', { x: X(8) + 540, cy: 1200, size: 120, font: 'memo', fill: GOLD, ls: 0.05 });
+      // 10
+      const x9 = X(9);
+      L.top += K.logoAt(x9 + 320, 140, 440, { mode: 'white', xmas: true }) + T(v.end, { x: x9 + 540, cy: 720, size: 124, font: 'script', fill: GOLD, maxW: 940 });
+      K.wrap(v.endBody, 'f600', 40, 820).forEach((l, k) => { L.top += T(l, { x: x9 + 540, cy: 860 + k * 58, size: 40, font: 'f600', fill: CREAM }); });
+      L.top += [0, 1, 2].map(k => star(x9 + 460 + k * 80, 1160, k === 1 ? 30 : 20, GOLD, 0, false)).join('');
+      L.top += pageNums(CREAM);
+      return bg;
+    });
   })();
 
   // ═════════════════════════ 08 CAPAS DE REELS ═════════════════════════
