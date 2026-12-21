@@ -32,9 +32,13 @@ def evaluate(path):
     F.append(('Resolução', min(w, h) >= need or (sticker and max(w, h) >= 1000), f'{w}×{h}px (mín. {"1000 px no lado maior p/ sticker" if sticker else "2160 px de largura = 4K"})'))
     # 2 proporção
     rn = ratio_name(w, h)
+    if rn is None and t.get('slices') and abs(w / h - t['slices'] * 0.8) < 0.01: rn = f'panorâmico {t["slices"]}×(4:5) · arquivo-mestre, poste as páginas da pasta _slides'
     F.append(('Proporção Instagram', sticker or rn is not None, rn or ('livre (sticker recortado)' if sticker else f'{w/h:.3f}')))
     # 3 transparência
     trans = (A < 255).mean()
+    if holes and t.get('slices') and '_slides' in rel:  # página do carrossel: só precisa de furo se tiver foto nela
+        pg = int(base.split('_')[-1]) - 1; sw = t['w'] / t['slices']
+        holes = any(sl['x'] < (pg + 1) * sw and sl['x'] + sl['w'] > pg * sw for sl in t['slots'])
     if sticker or holes: ok3 = trans > 0.02; d3 = f'{trans*100:.0f}% transparente (furo/fundo vazado presente)'
     else: ok3 = trans < 0.001; d3 = 'opaco, sem pixels vazados' if ok3 else f'{trans*100:.2f}% vazado indevido'
     F.append(('Canal alfa / fundo', ok3, d3))
