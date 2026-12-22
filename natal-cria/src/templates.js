@@ -199,118 +199,200 @@
     svg: (v) => { v = Object.assign({ role: 'Professora', name: '' }, v || {}); return L.draw(v) + nameText(null, v, L.box); },
   }));
 
-  // ═════════════════════════ 04 MOLDURAS STORIES (fotos soltas no vermelho de Natal) ═════════════════════════
-  const LGOLD = P.gold, LCREAM = P.cream;
-  const LDEFS = `<filter id="lsh1" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="22"/></filter><filter id="lsh2" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="5"/></filter>
-    <radialGradient id="lglow"><stop offset="0" stop-color="#FF5A6A" stop-opacity="0.35"/><stop offset="1" stop-color="#FF5A6A" stop-opacity="0"/></radialGradient>
-    <radialGradient id="lvig"><stop offset="0.55" stop-color="#5A0010" stop-opacity="0"/><stop offset="1" stop-color="#5A0010" stop-opacity="0.6"/></radialGradient>`;
-  const lslot = (p) => Object.assign({ x: p[0], y: p[1], w: p[2], h: p[3], r: p[5] === 'flat' ? 0 : 16 }, p[4] ? { rot: p[4] } : {});
-  const lrot = (sl) => sl.rot ? ` transform="rotate(${sl.rot} ${sl.x + sl.w / 2} ${sl.y + sl.h / 2})"` : '';
-  function looseLayer(W, H, slots, bg, pre) { // fundo com furos + sombras realistas entre as fotos
-    const holes = slots.map(sl => { const h = new String(K.rrPath(sl.x, sl.y, sl.w, sl.h, sl.r)); if (sl.rot) h.tr = `rotate(${sl.rot} ${sl.x + sl.w / 2} ${sl.y + sl.h / 2})`; return h; });
-    let defs = LDEFS, out = '';
-    slots.forEach((sl, k) => {
-      if (!sl.r && !sl.rot && sl.w >= W) return;
-      const id = pre + 'm' + k;
-      defs += `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#fff"/>${slots.slice(k).map(o => `<path d="${K.rrPath(o.x, o.y, o.w, o.h, o.r)}"${lrot(o)} fill="#000"/>`).join('')}</mask>`;
-      out += `<g mask="url(#${id})"><g${lrot(sl)}>${rr(sl.x + 14, sl.y + 26, sl.w, sl.h, sl.r, '#3A0008', ' opacity="0.45" filter="url(#lsh1)"')}${rr(sl.x + 3, sl.y + 6, sl.w, sl.h, sl.r, '#2A0006', ' opacity="0.35" filter="url(#lsh2)"')}</g></g>`;
-    });
-    return `<defs>${defs}</defs>` + K.withHoles(W, H, holes, bg) + out;
-  }
-  function redField(W, H, seed) {
-    return K.bgFill(W, H, 'red', seed) + `<rect width="${W}" height="${H}" fill="url(#lvig)"/><circle cx="${W * 0.2}" cy="${H * 0.25}" r="${W * 0.8}" fill="url(#lglow)"/><circle cx="${W * 0.85}" cy="${H * 0.8}" r="${W * 0.7}" fill="url(#lglow)"/>`;
-  }
-  function deco(list) {
-    return list.map(([t, x, y, s, r]) => {
-      r = r || 0;
-      if (t === 'holly') return K.holly(x, y, s);
-      if (t === 'star') return star(x, y, s, LGOLD, r, false);
-      if (t === 'wstar') return star(x, y, s, '#fff', r, false);
-      if (t === 'spark') return sparkle(x, y, s, '#fff', r);
-      if (t === 'gspark') return sparkle(x, y, s, LGOLD, r);
-      if (t === 'hang') return K.ornament(x, y, s, r === 1 ? P.pine : r === 2 ? '#F4F0E8' : LGOLD, { string: y });
-      if (t === 'orn') return K.ornament(x, y, s, r === 1 ? P.pine : r === 2 ? '#F4F0E8' : LGOLD, {});
-      if (t === 'cane') return K.candyCane(x, y, s, r);
-      if (t === 'gift') return K.gift(x - s / 2, y - s / 2, s, P.pine, LGOLD);
-      if (t === 'bell') return K.bell(x, y, s, LGOLD, r);
-      if (t === 'flake') return snowflake(x, y, s, '#fff', s * 0.09, r);
-      if (t === 'hat') return K.santaHat(x, y, s, r);
-      if (t === 'heart') return heart(x, y, s, '#fff', r, false);
-      return '';
-    }).join('');
-  }
-  const LUP = (s) => String(s).toLocaleUpperCase('pt-BR');
-  // título: palavra em script + palavra grande (divide automaticamente)
-  function lTitle(text, cx, cy, o) {
-    o = o || {}; if (!text) return '';
-    const w = String(text).split(' '); const big = o.size || 150;
-    const m = String(text).match(/^(\S+ (?:de|do|da|dos|das)) (.+)$/);
-    if (!m && w.length !== 2) return T(LUP(text), { x: cx, cy, size: big * 0.8, font: 'memo', fill: LCREAM, maxW: o.maxW || 900, ls: 0.03 });
-    const a = m ? m[1] : w[0], b = m ? m[2] : w[1];
-    return T(a, { x: cx, cy: cy - big * 0.55, size: big * 0.55, font: 'script', fill: LGOLD, maxW: o.maxW || 900 }) + T(LUP(b), { x: cx, cy: cy + big * 0.12, size: big * 0.82, font: 'memo', fill: LCREAM, maxW: o.maxW || 900, ls: 0.03 });
-  }
-  function thTitle(cx, cy, top, main, o) {
-    o = o || {}; const sz = o.size || 130;
-    return (top ? T(LUP(top), { x: cx, cy: cy - sz * 0.62, size: sz * 0.24, font: 'f700', fill: LGOLD, ls: 0.24, maxW: 900 }) : '') +
-      T(LUP(main), { x: cx, cy: cy + sz * 0.05, size: sz, font: 'memo', fill: o.fill || LCREAM, maxW: o.maxW || 940, ls: 0.03 });
-  }
-  const lLights = (W, y) => K.lights(-10, y || 12, W + 10, y || 12, Math.round(W / 80), 26, { size: 22, wire: '#4A0A14' });
-  const lMark = (W, y) => footerMark(W, 0, LCREAM, y);
-
-  function looseStory(id, cat, name, photos, o) {
-    o = o || {};
-    const slots = photos.map(lslot);
-    const t0 = o.title != null ? o.title : 'Festa de Natal';
-    add({ id, cat, name, w: 1080, h: 1920, slots, fields: [{ k: 'title', label: 'Título', def: t0 }],
-      variants: o.variants || [{ suffix: 'com_titulo', values: { title: t0 } }, { suffix: 'sem_titulo', values: { title: '' } }],
-      svg: (v) => {
-        const t = v && v.title != null ? v.title : t0;
-        let s = looseLayer(1080, 1920, slots, redField(1080, 1920, o.seed || id.length * 37) + (o.under || ''), 'l' + K.slug(id).slice(0, 12));
-        s += (o.noLights ? '' : lLights(1080)) + (typeof o.over === 'function' ? o.over() : (o.over || ''));
-        if (t) s += o.titleAt === 'bottom' ? lTitle(t, 540, 1700, { size: 150 }) : lTitle(t, 540, 190, { size: 140 });
-        s += deco(o.deco || []) + lMark(1080, o.titleAt === 'bottom' ? 1830 : 1845);
-        return s;
-      } });
-  }
+  // ═════════════════════════ 04 MOLDURAS STORIES ═════════════════════════
   const TITLES = ['Festa de Natal', 'Decoração', 'Bastidores', 'Momentos especiais', 'Nossa família CRIA', 'Chegou o Papai Noel!', 'Apresentações', ''];
   const titleVariants = TITLES.map(t => ({ suffix: t ? K.slug(t) : 'sem_titulo', values: { title: t } }));
   const titleField = (d) => [{ k: 'title', label: 'Título', def: d || 'Festa de Natal' }];
 
-  looseStory('mold01_foto_solta', 'frame', 'Foto solta inclinada', [[110, 380, 860, 1160, -3]], { variants: titleVariants, deco: [['holly', 930, 400, 130], ['star', 120, 1620, 40], ['spark', 980, 1600, 26], ['gspark', 90, 420, 22]] });
-  looseStory('mold02_bolas_penduradas', 'frame', 'Bolas de Natal penduradas', [[90, 420, 900, 1180, 2]], { variants: titleVariants, noLights: true,
-    over: K.garland(Array.from({ length: 6 }, (_, i) => [-40 + i * 232, i % 2 ? 40 : 70]), { seed: 7, th: 44 }), deco: [['hang', 110, 470, 58, 0], ['hang', 980, 380, 50, 2], ['hang', 900, 560, 36, 1], ['cane', 130, 1700, 160, -16]] });
-  looseStory('mold03_tela_cheia', 'frame', 'Foto em tela cheia com título embaixo', [[0, 0, 1080, 1520, 0, 'flat']], { variants: titleVariants, titleAt: 'bottom', noLights: true,
-    over: `<defs><linearGradient id="m3f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P.xred}" stop-opacity="0"/><stop offset="1" stop-color="${P.xred}"/></linearGradient></defs><rect y="1200" width="1080" height="322" fill="url(#m3f)"/>` + lLights(1080),
-    deco: [['holly', 960, 1520, 120], ['star', 110, 1560, 36]] });
-  looseStory('mold04_duas_sobrepostas', 'frame', 'Foto grande + detalhe sobreposto', [[60, 360, 800, 1060, -3], [560, 1180, 460, 520, 6]], { variants: titleVariants, deco: [['star', 980, 420, 40], ['holly', 130, 1500, 120], ['gspark', 940, 560, 24]] });
-  looseStory('mold05_presentes', 'frame', 'Foto solta com presentes', [[120, 360, 840, 1120, 3]], { variants: titleVariants, deco: [['gift', 150, 1600, 190], ['gift', 330, 1660, 130], ['hat', 870, 390, 190, 20], ['spark', 960, 1560, 26], ['star', 900, 1640, 34]] });
-  looseStory('mold06_ao_vivo', 'frame', 'Ao vivo da festa', [[70, 330, 940, 1260, -2]], { title: 'Ao vivo da festa', variants: [{ suffix: 'ao_vivo', values: { title: 'Ao vivo da festa' } }, { suffix: 'sem_titulo', values: { title: '' } }],
-    over: () => `<g transform="rotate(-2 540 960)">${rr(110, 370, 230, 70, 35, P.xred)}<circle cx="150" cy="405" r="13" fill="#fff"/>${T('AO VIVO', { x: 248, cy: 405, size: 38, font: 'f700', fill: '#fff', ls: 0.1 })}</g>`, deco: [['holly', 950, 1590, 120], ['star', 120, 1680, 34]] });
-  looseStory('mold07_estrelas', 'frame', 'Chuva de estrelas', [[130, 400, 820, 1100, -4]], { variants: titleVariants, deco: [['star', 110, 420, 50], ['star', 980, 520, 36, 12], ['star', 960, 1520, 54, 6], ['star', 100, 1480, 30], ['wstar', 900, 380, 26], ['gspark', 60, 900, 26], ['spark', 1020, 1100, 22], ['star', 540, 1660, 30]] });
-  looseStory('mold08_neve', 'frame', 'Foto solta com flocos de neve', [[100, 390, 880, 1150, 3]], { variants: titleVariants, deco: [['flake', 110, 440, 60], ['flake', 990, 600, 44, 20], ['flake', 960, 1560, 70, 10], ['flake', 120, 1600, 40], ['spark', 540, 1640, 24]] });
+  add({ id: 'mold01_polaroid', cat: 'frame', name: 'Polaroid na neve', w: 1080, h: 1920, slots: [{ x: 150, y: 470, w: 780, h: 900, rot: -3 }],
+    fields: titleField(), variants: titleVariants,
+    svg: (v) => {
+      const t = def(TPL.find(x => x.id === 'mold01_polaroid'), v, 'title');
+      const hole = new String(K.rrPath(150, 470, 780, 900, 6)); hole.tr = 'rotate(-3 540 920)';
+      let s = K.withHoles(1080, 1920, [hole], K.bgFill(1080, 1920, 'red', 31) + `<g transform="rotate(-3 540 920)">${rr(110, 430, 860, 1100, 18, 'rgba(0,0,0,0.25)', ' transform="translate(10 16)"')}${rr(110, 430, 860, 1100, 18, '#fff')}</g>`);
+      s += `<g transform="rotate(-3 540 920)">${T('Creche Gilmar Ribeiro', { x: 540, cy: 1450, size: 50, font: 'script', fill: P.xred })}</g>`;
+      s += `<g transform="rotate(-38 210 470)">${rr(140, 440, 150, 52, 6, 'rgba(255,248,238,0.92)')}</g><g transform="rotate(32 880 470)">${rr(800, 440, 150, 52, 6, 'rgba(255,248,238,0.92)')}</g>`;
+      s += K.snowHills(1080, 1660, 1920, 12) + footerMark(1080, 1920, P.xred, 1780);
+      if (t) s += criaStack(540, 300, { main: t, top: 'Creche Gilmar Ribeiro', deco: true });
+      s += K.tree(110, 1700, 230, { seed: 3 }) + K.gift(880, 1600, 120, P.blue, P.yellow);
+      return s;
+    } });
 
-  // ═════════════════════════ 05 GRADES (colagens de fotos soltas) ═════════════════════════
-  const GL = [
-    ['grade01_duas', 'Colagem · 2 fotos', [[60, 330, 700, 860, -4], [320, 990, 700, 820, 4]], [['holly', 960, 420, 120], ['star', 120, 1700, 34]]],
-    ['grade02_duas_lado', 'Colagem · 2 fotos lado a lado', [[40, 520, 520, 900, -4], [520, 640, 520, 900, 4]], [['star', 140, 1600, 40], ['holly', 940, 1680, 120], ['gspark', 980, 520, 24]]],
-    ['grade03_tres', 'Colagem · 3 fotos', [[60, 330, 620, 760, -4], [450, 560, 580, 700, 5], [120, 1140, 780, 640, -2]], [['holly', 990, 1300, 110], ['star', 110, 1080, 30]]],
-    ['grade04_tres_uma_grande', 'Colagem · 1 grande + 2', [[50, 330, 980, 820, -2], [60, 1170, 470, 600, 4], [560, 1140, 470, 620, -4]], [['star', 980, 1790, 30], ['gspark', 70, 1820, 20]]],
-    ['grade05_quatro', 'Colagem · 4 fotos', [[50, 340, 510, 660, -5], [520, 310, 510, 650, 4], [40, 1000, 510, 650, 3], [530, 1040, 500, 640, -4]], [['holly', 540, 1000, 110]]],
-    ['grade06_quatro_escada', 'Colagem · 4 fotos em escada', [[40, 330, 640, 480, -3], [400, 700, 640, 480, 3], [40, 1080, 640, 480, -3], [400, 1400, 640, 400, 3]], [['star', 950, 420, 40], ['holly', 130, 1700, 110]]],
-    ['grade07_cinco', 'Colagem · 5 fotos', [[50, 330, 620, 600, -4], [560, 360, 470, 560, 5], [40, 960, 470, 560, 4], [480, 960, 560, 480, -3], [220, 1410, 640, 400, 2]], [['star', 110, 1700, 30], ['holly', 980, 1700, 100]]],
-    ['grade08_seis', 'Colagem · 6 fotos', [[50, 330, 500, 480, -4], [530, 340, 500, 480, 4], [40, 840, 500, 480, 3], [540, 850, 500, 480, -3], [50, 1350, 500, 460, -2], [530, 1340, 500, 470, 4]], []],
-    ['grade09_seis_misturadas', 'Colagem · 6 fotos misturadas', [[40, 330, 640, 520, -3], [620, 360, 420, 520, 5], [60, 880, 420, 520, 4], [440, 860, 600, 480, -3], [40, 1430, 520, 400, 3], [560, 1370, 480, 450, -4]], []],
-    ['grade10_sete', 'Colagem · 7 fotos', [[40, 330, 480, 420, -4], [560, 320, 480, 440, 4], [280, 720, 520, 440, 2], [40, 1120, 480, 380, 4], [560, 1110, 480, 400, -4], [60, 1460, 460, 360, -2], [560, 1480, 460, 340, 3]], [['holly', 120, 880, 90], ['star', 960, 880, 30]]],
-    ['grade11_oito', 'Colagem · 8 fotos', [[40, 330, 480, 360, -4], [560, 320, 480, 380, 4], [40, 700, 480, 360, 3], [560, 720, 480, 360, -3], [40, 1080, 480, 360, -3], [560, 1100, 480, 360, 4], [40, 1460, 480, 350, 3], [560, 1470, 480, 340, -3]], []],
-    ['grade12_nove', 'Colagem · 9 fotos', [[40, 360, 320, 420, -4], [380, 340, 320, 420, 3], [720, 360, 320, 420, -3], [40, 840, 320, 420, 4], [380, 820, 320, 420, -3], [720, 840, 320, 420, 4], [40, 1320, 320, 420, -3], [380, 1300, 320, 420, 4], [720, 1320, 320, 420, -4]], []],
-    ['grade13_grande_tres', 'Colagem · 1 grande + 3 pequenas', [[40, 330, 1000, 900, 2], [40, 1270, 330, 460, -5], [380, 1300, 330, 460, 3], [720, 1270, 330, 460, -3]], []],
-    ['grade14_duas_grandes', 'Colagem · 2 fotos grandes', [[30, 330, 1020, 760, -2], [30, 1070, 1020, 760, 2]], []],
-    ['grade15_tres_faixas', 'Colagem · 3 fotos largas', [[30, 330, 1020, 500, -2], [30, 850, 1020, 500, 2], [30, 1360, 1020, 470, -2]], []],
-    ['grade16_tres_colunas', 'Colagem · 3 fotos altas', [[20, 420, 360, 1240, -3], [360, 380, 360, 1240, 2], [700, 440, 360, 1240, -2]], [['star', 120, 1760, 30], ['holly', 960, 1770, 100]]],
-    ['grade17_uma_alta_duas', 'Colagem · 1 alta + 2', [[30, 360, 560, 1400, -3], [560, 380, 490, 680, 4], [560, 1060, 490, 680, -3]], []],
-    ['grade18_cinco_mosaico', 'Colagem · 1 grande + 4', [[40, 330, 1000, 760, -2], [40, 1120, 500, 340, 3], [540, 1110, 500, 350, -3], [40, 1480, 500, 340, -2], [540, 1470, 500, 350, 3]], []],
-  ];
-  GL.forEach(([id, name, ph, dc], i) => looseStory(id, 'grid', name, ph, { deco: dc, seed: 300 + i }));
+  add({ id: 'mold02_arco_guirlanda', cat: 'frame', name: 'Arco com guirlanda', w: 1080, h: 1920, slots: [{ x: 120, y: 300, w: 840, h: 1180, shape: 'arch' }],
+    fields: titleField('Momentos especiais'), variants: titleVariants,
+    svg: (v) => {
+      const t = v && v.title != null ? v.title : 'Momentos especiais'; const hole = K.archPath(120, 300, 840, 1180);
+      let s = K.withHoles(1080, 1920, [hole], K.bgFill(1080, 1920, 'cream', 41));
+      s += `<path d="${hole}" fill="none" stroke="#fff" stroke-width="22"/>`;
+      const pts = []; for (let a = 180; a <= 360; a += 6) { const r = 430; pts.push([540 + Math.cos(a * Math.PI / 180) * r, 720 + Math.sin(a * Math.PI / 180) * r]); }
+      s += K.garland([[110, 1050], [110, 720], ...pts, [970, 720], [970, 1050]], { th: 40, seed: 4 });
+      s += K.bow(540, 290, 120, P.xred) + K.bow(110, 1060, 70, P.xred) + K.bow(970, 1060, 70, P.xred);
+      if (t) s += criaStack(540, 1620, { main: t, top: 'Creche Gilmar Ribeiro' });
+      s += footerMark(1080, 1920, P.xred, 1790);
+      return s;
+    } });
+
+  add({ id: 'mold03_tela_cheia_rodape', cat: 'frame', name: 'Tela cheia + rodapé natalino', w: 1080, h: 1920, slots: [{ x: 0, y: 0, w: 1080, h: 1560 }],
+    fields: titleField(), variants: titleVariants,
+    svg: (v) => {
+      const t = v && v.title != null ? v.title : 'Festa de Natal';
+      const band = 'M0 1500Q270 1440 540 1500T1080 1500V1920H0Z';
+      let s = `<clipPath id="bandc"><path d="${band}"/></clipPath><g clip-path="url(#bandc)">${K.bgFill(1080, 1920, 'red', 51)}</g>`;
+      s += `<path d="M0 1500Q270 1440 540 1500T1080 1500" stroke="#fff" stroke-width="14" fill="none"/>`;
+      s += K.lights(-20, 40, 1100, 40, 16, 40, { size: 22, wire: '#2A2F3A' });
+      if (t) s += T(t, { x: 540, cy: 1640, size: 120, font: 'memo', fill: '#fff', upper: true, maxW: 900, ls: 0.02 });
+      s += footerMark(1080, 1920, '#fff', 1740) + star(110, 1560, 30, P.yellow, 0, true) + star(975, 1580, 24, P.gold, 0, true);
+      return s;
+    } });
+
+  add({ id: 'mold04_bola_de_natal', cat: 'frame', name: 'Bola de Natal gigante', w: 1080, h: 1920, slots: [{ x: 120, y: 520, w: 840, h: 840, shape: 'circle' }],
+    fields: titleField('Feliz Natal'), variants: [{ suffix: 'feliz_natal', values: { title: 'Feliz Natal' } }, ...titleVariants],
+    svg: (v) => {
+      const t = v && v.title != null ? v.title : 'Feliz Natal';
+      let s = K.withHoles(1080, 1920, [K.circPath(540, 940, 420)], K.bgFill(1080, 1920, 'night', 61) + K.snowHills(1080, 1700, 1920, 9));
+      s += `<path d="M540 0V470" stroke="${P.gold}" stroke-width="10"/>`;
+      s += `<circle cx="540" cy="940" r="428" fill="none" stroke="${P.gold}" stroke-width="22"/><circle cx="540" cy="940" r="410" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="2 18" stroke-linecap="round"/>`;
+      s += rr(450, 470, 180, 80, 14, P.gold) + rr(450, 530, 180, 18, 4, P.goldD) + `<circle cx="540" cy="462" r="28" fill="none" stroke="${P.goldD}" stroke-width="10"/>`;
+      s += K.bow(540, 456, 120, P.xred) + K.holly(410, 520, 90) + K.holly(680, 520, 90);
+      if (t) s += T(t, { x: 540, cy: 1490, size: 150, font: 'script', fill: '#fff', maxW: 900 });
+      s += footerMark(1080, 1920, P.night, 1790) + K.pattern(1080, 380, 'sparkles', 4, '#FFE9A8', 0.8);
+      return s;
+    } });
+
+  add({ id: 'mold05_presente', cat: 'frame', name: 'Embrulho de presente', w: 1080, h: 1920, slots: [{ x: 110, y: 360, w: 860, h: 1140, r: 36 }],
+    fields: titleField(), variants: titleVariants,
+    svg: (v) => {
+      const t = v && v.title != null ? v.title : 'Festa de Natal';
+      let s = K.withHoles(1080, 1920, [K.rrPath(110, 360, 860, 1140, 36)], K.bgFill(1080, 1920, 'green', 71));
+      s += `<rect x="110" y="360" width="860" height="1140" rx="36" fill="none" stroke="#fff" stroke-width="16"/>`;
+      s += `<path d="M260 352V1508M102 560H978" stroke="${P.xred}" stroke-width="56"/><path d="M260 352V1508M102 560H978" stroke="${P.gold}" stroke-width="6" stroke-dasharray="1 16" stroke-linecap="round"/>`;
+      s += K.bow(260, 548, 260, P.xred);
+      if (t) s += criaStack(540, 1640, { main: t, top: 'Creche Gilmar Ribeiro', mainFill: P.xred });
+      s += footerMark(1080, 1920, '#fff', 1800) + K.pattern(1080, 300, 'stars', 8, P.gold, 0.6);
+      return s;
+    } });
+
+  add({ id: 'mold06_ao_vivo', cat: 'frame', name: 'Ao vivo da festa (listras de bengala)', w: 1080, h: 1920, slots: [{ x: 44, y: 44, w: 992, h: 1832, r: 48 }],
+    fields: [{ k: 'title', label: 'Selo', def: 'Ao vivo da festa' }], variants: [{ suffix: 'ao_vivo', values: { title: 'Ao vivo da festa' } }, { suffix: 'agora', values: { title: 'Agora na festa' } }, { suffix: 'acontecendo', values: { title: 'Acontecendo agora' } }],
+    svg: (v) => {
+      const t = v && v.title != null ? v.title : 'Ao vivo da festa';
+      let s = `<defs><pattern id="cane" width="60" height="60" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="60" height="60" fill="#fff"/><rect width="30" height="60" fill="${P.xred}"/></pattern></defs>`;
+      s += K.withHoles(1080, 1920, [K.rrPath(44, 44, 992, 1832, 48)], `<rect width="1080" height="1920" fill="url(#cane)"/>`);
+      s += `<rect x="44" y="44" width="992" height="1832" rx="48" fill="none" stroke="#fff" stroke-width="10"/>`;
+      const tw = K.tagW(t, { size: 60 });
+      s += tag(110 + tw / 2 + 40, 250, t, { size: 60, fill: P.xred, padX: 70 });
+      s += `<circle cx="${110 + 52}" cy="250" r="14" fill="#fff"/><circle cx="${110 + 52}" cy="250" r="24" fill="none" stroke="#fff" stroke-width="4" opacity="0.6"/>`;
+      s += K.santaHat(128, 210, 90, -22) + K.mark(110, 1720, 56, '#fff');
+      return s;
+    } });
+
+  add({ id: 'mold07_estrelas_cria', cat: 'frame', name: 'Cartão CRIA com estrelas', w: 1080, h: 1920, slots: [{ x: 90, y: 330, w: 900, h: 1100, r: 60 }],
+    fields: titleField('Decoração'), variants: titleVariants,
+    svg: (v) => {
+      const t = v && v.title != null ? v.title : 'Decoração';
+      let s = K.withHoles(1080, 1920, [K.rrPath(90, 330, 900, 1100, 60)], K.bgFill(1080, 1920, P.blue, 81) + K.pattern(1080, 1920, 'snowflakes', 81, '#fff', 0.14) + K.snowHills(1080, 1720, 1920, 14));
+      s += `<rect x="90" y="330" width="900" height="1100" rx="60" fill="none" stroke="#fff" stroke-width="14"/>`;
+      s += star(110, 350, 70, P.yellow, -12, true) + heart(980, 340, 120, P.pink, 14, true) + star(990, 1420, 56, P.teal, 10, true) + K.ornament(120, 1400, 60, P.red, { string: 0 });
+      if (t) s += criaStack(540, 1570, { main: t, top: 'Creche Gilmar Ribeiro', mainFill: P.orange, deco: false });
+      s += footerMark(1080, 1920, P.blue, 1810) + K.lights(-30, 70, 1110, 70, 16, 34, { size: 20 });
+      return s;
+    } });
+
+  add({ id: 'mold08_janela_neve', cat: 'frame', name: 'Janela com neve', w: 1080, h: 1920, slots: [{ x: 130, y: 420, w: 820, h: 1000, r: 24 }],
+    fields: titleField('Nossos pequenos'), variants: [{ suffix: 'nossos_pequenos', values: { title: 'Nossos pequenos' } }, ...titleVariants],
+    svg: (v) => {
+      const t = v && v.title != null ? v.title : 'Nossos pequenos';
+      let s = K.withHoles(1080, 1920, [K.rrPath(130, 420, 820, 1000, 24)], K.bgFill(1080, 1920, 'red', 91));
+      s += rr(100, 390, 880, 1060, 40, 'none', ` stroke="${P.brown}" stroke-width="34"`) + rr(100, 390, 880, 1060, 40, 'none', ` stroke="#A9734F" stroke-width="12"`);
+      s += K.snowCap(80, 380, 920, 44, 7) + K.snowCap(90, 1440, 900, 30, 9);
+      s += K.garland([[80, 380], [1000, 380]], { th: 34 }) + K.bow(540, 380, 110, P.gold);
+      if (t) s += criaStack(540, 1640, { main: t, top: 'Creche Gilmar Ribeiro', mainFill: P.green });
+      s += K.lights(-20, 40, 1100, 40, 14, 40, { size: 22, wire: '#5A0A15' });
+      return s;
+    } });
+
+  // ═════════════════════════ 05 GRADES ═════════════════════════
+  function fitSlots(slots, B) {
+    const x0 = Math.min(...slots.map(s => s.x)), y0 = Math.min(...slots.map(s => s.y)), x1 = Math.max(...slots.map(s => s.x + s.w)), y1 = Math.max(...slots.map(s => s.y + s.h));
+    const sx = B.w / (x1 - x0), sy = B.h / (y1 - y0);
+    return slots.map(s => {
+      if (s.shape === 'circle') { const k = Math.min(sx, sy); const cx = B.x + (s.x + s.w / 2 - x0) * sx, cy = B.y + (s.y + s.h / 2 - y0) * sy; const w = s.w * k; return Object.assign({}, s, { x: Math.round(cx - w / 2), y: Math.round(cy - w / 2), w: Math.round(w), h: Math.round(w) }); }
+      return Object.assign({}, s, { x: Math.round(B.x + (s.x - x0) * sx), y: Math.round(B.y + (s.y - y0) * sy), w: Math.round(s.w * sx), h: Math.round(s.h * sy) });
+    });
+  }
+  function gridT(id, name, slots, bg, opts) {
+    opts = opts || {};
+    if (!opts.noFit) slots = fitSlots(slots, opts.polaroid ? { x: 80, y: 370, w: 920, h: 1250 } : { x: 30, y: 336, w: 1020, h: 1540 });
+    add({ id, cat: 'grid', name, w: 1080, h: 1920, slots, fields: [{ k: 'title', label: 'Título', def: opts.title || 'Festa de Natal' }],
+      variants: [{ suffix: 'com_titulo', values: { title: opts.title || 'Festa de Natal' } }, { suffix: 'sem_titulo', values: { title: '' } }],
+      svg: (v) => {
+        const t = v && v.title != null ? v.title : (opts.title || 'Festa de Natal');
+        const holes = slots.map(sl => { const p = sl.shape === 'circle' ? K.circPath(sl.x + sl.w / 2, sl.y + sl.h / 2, sl.w / 2) : K.rrPath(sl.x, sl.y, sl.w, sl.h, sl.r || 0); const h = new String(p); if (sl.rot) h.tr = `rotate(${sl.rot} ${sl.x + sl.w / 2} ${sl.y + sl.h / 2})`; return h; });
+        let s = '';
+        if (opts.polaroid) {
+          s += K.bgFill(1080, 1920, bg, 100 + slots.length);
+          slots.forEach(sl => { const cx = sl.x + sl.w / 2, cy = sl.y + sl.h / 2; s += `<g transform="rotate(${sl.rot || 0} ${cx} ${cy})">${rr(sl.x - 26 + 8, sl.y - 26 + 12, sl.w + 52, sl.h + 120, 10, 'rgba(0,0,0,0.22)')}${rr(sl.x - 26, sl.y - 26, sl.w + 52, sl.h + 120, 10, '#fff')}</g>`; });
+          s = K.withHoles(1080, 1920, holes, s);
+          slots.forEach((sl, i) => { const cx = sl.x + sl.w / 2; s += `<g transform="rotate(${sl.rot || 0} ${cx} ${sl.y + sl.h / 2})">${rr(cx - 60, sl.y - 50, 120, 44, 4, ['rgba(245,158,31,0.85)', 'rgba(35,137,211,0.8)', 'rgba(93,184,58,0.85)', 'rgba(232,51,111,0.8)'][i % 4])}</g>`; });
+        } else {
+          s += K.withHoles(1080, 1920, holes, K.bgFill(1080, 1920, bg, 100 + slots.length) + (opts.hills !== false ? K.snowHills(1080, 1760, 1920, 20) : ''));
+          slots.forEach(sl => { s += sl.shape === 'circle' ? `<circle cx="${sl.x + sl.w / 2}" cy="${sl.y + sl.h / 2}" r="${sl.w / 2}" fill="none" stroke="#fff" stroke-width="12"/>` : rr(sl.x, sl.y, sl.w, sl.h, sl.r || 0, 'none', ` stroke="#fff" stroke-width="12"${sl.rot ? ` transform="rotate(${sl.rot} ${sl.x + sl.w / 2} ${sl.y + sl.h / 2})"` : ''}`); });
+        }
+        if (opts.lights) s += K.lights(-20, 40, 1100, 40, 16, 34, { size: 20 });
+        if (t) s += criaStack(540, opts.titleY || 262, { main: t, top: opts.top === false ? null : 'Creche Gilmar Ribeiro', scale: 0.85, mainFill: opts.mainFill });
+        if (opts.polaroid) s += footerMark(1080, 1920, opts.markCol || '#fff', 1810);
+        if (opts.deco) s += opts.deco(slots);
+        return s;
+      } });
+  }
+  gridT('grade01_duas_verticais', 'Grade 2 fotos (empilhadas)', [{ x: 70, y: 380, w: 940, h: 640, r: 36 }, { x: 70, y: 1060, w: 940, h: 640, r: 36 }], 'red', { hills: false, markCol: '#fff' });
+  gridT('grade02_duas_lado_a_lado', 'Grade 2 fotos (lado a lado)', [{ x: 60, y: 420, w: 470, h: 1240, r: 32 }, { x: 550, y: 420, w: 470, h: 1240, r: 32 }], 'green', { hills: false });
+  gridT('grade03_tres_mosaico', 'Grade 3 fotos (1 grande + 2)', [{ x: 60, y: 400, w: 960, h: 760, r: 34 }, { x: 60, y: 1180, w: 470, h: 520, r: 34 }, { x: 550, y: 1180, w: 470, h: 520, r: 34 }], 'night', { hills: false });
+  gridT('grade04_quatro_2x2', 'Grade 4 fotos (2×2)', [{ x: 60, y: 400, w: 470, h: 640, r: 30 }, { x: 550, y: 400, w: 470, h: 640, r: 30 }, { x: 60, y: 1060, w: 470, h: 640, r: 30 }, { x: 550, y: 1060, w: 470, h: 640, r: 30 }], 'red', { hills: false });
+  gridT('grade05_quatro_polaroids', 'Grade 4 polaroids espalhadas', [{ x: 110, y: 440, w: 400, h: 440, rot: -6 }, { x: 590, y: 480, w: 400, h: 440, rot: 5 }, { x: 100, y: 1080, w: 400, h: 440, rot: 4 }, { x: 590, y: 1110, w: 400, h: 440, rot: -5 }], 'cream', { polaroid: true, markCol: P.xred });
+  gridT('grade06_seis_2x3', 'Grade 6 fotos (2×3)', [0, 1, 2].flatMap(r => [0, 1].map(c => ({ x: 60 + c * 490, y: 390 + r * 446, w: 470, h: 426, r: 26 }))), 'green', { hills: false });
+  gridT('grade07_nove_3x3', 'Grade 9 fotos (3×3)', [0, 1, 2].flatMap(r => [0, 1, 2].map(c => ({ x: 50 + c * 333, y: 440 + r * 420, w: 313, h: 400, r: 22 }))), 'red', { hills: false });
+  gridT('grade08_tres_tiras', 'Grade 3 tiras (cinema)', [0, 1, 2].map(r => ({ x: 70, y: 390 + r * 440, w: 940, h: 420, r: 28 })), 'night', { hills: false });
+  gridT('grade09_circulos', 'Grade 3 bolas de Natal', [{ x: 170, y: 400, w: 740, h: 740, shape: 'circle' }, { x: 28, y: 1190, w: 506, h: 506, shape: 'circle' }, { x: 546, y: 1190, w: 506, h: 506, shape: 'circle' }], 'night', { noFit: true,
+    deco: (sl) => sl.map(q => [q.x + q.w / 2, q.y]).map(([x, y]) => rr(x - 40, y - 26, 80, 40, 8, P.gold) + K.bow(x, y - 30, 70, P.xred)).join('') });
+
+  // grades tela cheia (fotos de borda a borda, divisórias finas)
+  function gridFull(id, name, cells, opts) {
+    opts = opts || {}; const g = 14, U = 12; const W = 1080, H = 1920;
+    const slots = cells.map(([c, r, cw, rh]) => {
+      const x = c / U * W, y = r / U * H, w = cw / U * W, h = rh / U * H;
+      const l = c === 0 ? 0 : g / 2, t = r === 0 ? 0 : g / 2, rgt = c + cw >= U ? 0 : g / 2, b = r + rh >= U ? 0 : g / 2;
+      return { x: Math.round(x + l), y: Math.round(y + t), w: Math.round(w - l - rgt), h: Math.round(h - t - b) };
+    });
+    const bg = opts.bg || 'red';
+    add({ id, cat: 'grid', name, w: W, h: H, slots, fields: [{ k: 'title', label: 'Título', def: opts.title || 'Festa de Natal' }],
+      variants: [{ suffix: 'com_titulo', values: { title: opts.title || 'Festa de Natal' } }, { suffix: 'sem_titulo', values: { title: '' } }],
+      svg: (v) => {
+        const t = v && v.title != null ? v.title : (opts.title || 'Festa de Natal');
+        let s = K.withHoles(W, H, slots.map(q => K.rrPath(q.x, q.y, q.w, q.h, 0)), K.bgFill(W, H, bg, 700 + cells.length));
+        // estrelinhas nos cruzamentos das divisórias
+        const pts = new Set(); slots.forEach(q => [[q.x, q.y], [q.x + q.w, q.y], [q.x, q.y + q.h], [q.x + q.w, q.y + q.h]].forEach(([x, y]) => { if (x > 20 && x < W - 20 && y > 20 && y < H - 20) pts.add(Math.round(x / 10) * 10 + ',' + Math.round(y / 10) * 10); }));
+        [...pts].forEach((p, i) => { const [x, y] = p.split(',').map(Number); s += star(x, y, 15, [P.yellow, '#fff', P.gold][i % 3], i * 17); });
+        if (opts.lights !== false) s += K.lights(-20, 18, W + 20, 18, 16, 26, { size: 18, wire: '#2A2F3A' });
+        if (t) { const tw = K.tagW(t, { size: 74 }); s += tag(540, 262, t, { size: 74, fill: opts.mainFill || P.xred, border: 9 }) + K.santaHat(540 - tw / 2 + 24, 222, 92, -22); }
+        return s;
+      } });
+  }
+  gridFull('grade11_cheia_2_empilhadas', 'Tela cheia · 2 fotos empilhadas', [[0, 0, 12, 6], [0, 6, 12, 6]]);
+  gridFull('grade12_cheia_2_lado_a_lado', 'Tela cheia · 2 fotos lado a lado', [[0, 0, 6, 12], [6, 0, 6, 12]], { bg: 'green' });
+  gridFull('grade13_cheia_1_grande_2', 'Tela cheia · 1 grande + 2', [[0, 0, 12, 7], [0, 7, 6, 5], [6, 7, 6, 5]], { bg: 'night' });
+  gridFull('grade14_cheia_2_e_1_grande', 'Tela cheia · 2 + 1 grande', [[0, 0, 6, 5], [6, 0, 6, 5], [0, 5, 12, 7]]);
+  gridFull('grade15_cheia_2x2', 'Tela cheia · 4 fotos (2×2)', [[0, 0, 6, 6], [6, 0, 6, 6], [0, 6, 6, 6], [6, 6, 6, 6]], { bg: 'green' });
+  gridFull('grade16_cheia_3_faixas', 'Tela cheia · 3 faixas', [[0, 0, 12, 4], [0, 4, 12, 4], [0, 8, 12, 4]], { bg: 'night' });
+  gridFull('grade17_cheia_3_colunas', 'Tela cheia · 3 colunas', [[0, 0, 4, 12], [4, 0, 4, 12], [8, 0, 4, 12]]);
+  gridFull('grade18_cheia_1_alta_2', 'Tela cheia · 1 alta + 2', [[0, 0, 7, 12], [7, 0, 5, 6], [7, 6, 5, 6]], { bg: 'green' });
+  gridFull('grade19_cheia_2x3', 'Tela cheia · 6 fotos (2×3)', [0, 1, 2].flatMap(r => [[0, r * 4, 6, 4], [6, r * 4, 6, 4]]), { bg: 'night' });
+  gridFull('grade20_cheia_1_grande_4', 'Tela cheia · 1 grande + 4', [[0, 0, 12, 6], [0, 6, 6, 3], [6, 6, 6, 3], [0, 9, 6, 3], [6, 9, 6, 3]]);
+  gridFull('grade21_cheia_4_faixas', 'Tela cheia · 4 faixas', [0, 1, 2, 3].map(r => [0, r * 3, 12, 3]), { bg: 'green' });
+  gridFull('grade22_cheia_3x3', 'Tela cheia · 9 fotos (3×3)', [0, 1, 2].flatMap(r => [0, 1, 2].map(c => [c * 4, r * 4, 4, 4])), { bg: 'night' });
+  gridFull('grade23_cheia_mosaico_5', 'Tela cheia · mosaico 5 fotos', [[0, 0, 8, 7], [8, 0, 4, 3.5], [8, 3.5, 4, 3.5], [0, 7, 4, 5], [4, 7, 8, 5]]);
+  gridFull('grade24_cheia_2x4', 'Tela cheia · 8 fotos (2×4)', [0, 1, 2, 3].flatMap(r => [[0, r * 3, 6, 3], [6, r * 3, 6, 3]]), { bg: 'green' });
+  gridT('grade10_cinco_mosaico', 'Grade 5 fotos (mosaico)', [{ x: 60, y: 390, w: 620, h: 620, r: 30 }, { x: 700, y: 390, w: 320, h: 300, r: 26 }, { x: 700, y: 710, w: 320, h: 300, r: 26 }, { x: 60, y: 1030, w: 470, h: 660, r: 30 }, { x: 550, y: 1030, w: 470, h: 660, r: 30 }], 'cream', { hills: false, markCol: P.xred, mainFill: P.xred });
 
   // ═════════════════════════ 13 TEMAS DA FESTA ═════════════════════════
   const IC = {};
@@ -355,13 +437,13 @@
   K.ICONS = IC;
 
   const THEMES = [
-    { k: 'prefeita', top: 'Presença especial', main: 'Prefeita Fátima Rezende', icon: 'vip', bg: 'red', fill: P.pine, person: { role: 'Prefeita', name: 'Fátima Rezende' } },
-    { k: 'secretaria', top: 'Presença especial', main: 'Secretária Elizaneide', icon: 'vip', bg: 'red', fill: P.pine, person: { role: 'Secretária', name: 'Elizaneide' } },
-    { k: 'equipe', top: 'Nosso time', main: 'Equipe da creche', icon: 'people', bg: 'red', fill: P.pine },
-    { k: 'bolo', top: 'Que delícia!', main: 'Bolo de Natal', icon: 'cake', bg: 'red', fill: P.pine },
-    { k: 'comida', top: 'Hora de comer!', main: 'Comida', icon: 'food', bg: 'red', fill: P.pine },
-    { k: 'apresentacoes', top: 'No palco', main: 'Apresentações', icon: 'mic', bg: 'red', fill: P.pine },
-    { k: 'decoracoes', top: 'Espírito natalino', main: 'Decorações', icon: 'orn', bg: 'red', fill: P.pine },
+    { k: 'prefeita', top: 'Presença especial', main: 'Prefeita Fátima Rezende', icon: 'vip', bg: 'red', fill: P.purple, person: { role: 'Prefeita', name: 'Fátima Rezende' } },
+    { k: 'secretaria', top: 'Presença especial', main: 'Secretária Elizaneide', icon: 'vip', bg: 'night', fill: P.xred, person: { role: 'Secretária', name: 'Elizaneide' } },
+    { k: 'equipe', top: 'Nosso time', main: 'Equipe da creche', icon: 'people', bg: 'green', fill: P.xred },
+    { k: 'bolo', top: 'Que delícia!', main: 'Bolo de Natal', icon: 'cake', bg: 'red', fill: P.pink },
+    { k: 'comida', top: 'Hora de comer!', main: 'Comida', icon: 'food', bg: 'cream', fill: P.orange },
+    { k: 'apresentacoes', top: 'No palco', main: 'Apresentações', icon: 'mic', bg: 'night', fill: P.orange },
+    { k: 'decoracoes', top: 'Espírito natalino', main: 'Decorações', icon: 'orn', bg: 'green', fill: P.xred },
   ];
   K.THEMES = THEMES;
   THEMES.forEach((th, ti) => {
@@ -370,20 +452,20 @@
     const icon = (x, y, s) => IC[th.icon](x, y, s);
     const markCol = th.bg === 'cream' ? P.xred : '#fff';
     const id = (n) => `tema_${th.k}_${n}`;
-    add({ id: id('01_story_foto'), cat: 'tema', name: `${nm} · story com foto solta`, w: 1080, h: 1920, slots: [lslot([90, 300, 900, 1150, -3])], fields: F,
-      svg: (v) => { v = val(v); const sl = [lslot([90, 300, 900, 1150, -3])];
-        let s = looseLayer(1080, 1920, sl, redField(1080, 1920, 900 + ti), 'th1' + ti);
-        s += lLights(1080) + thTitle(540, 1640, v.top, v.main, { size: 130, maxW: 760 }) + icon(915, 1440, 200) + deco([['holly', 140, 1440, 120], ['star', 120, 330, 36]]) + lMark(1080, 1845);
+    add({ id: id('01_story_foto'), cat: 'tema', name: `${nm} · story com foto grande`, w: 1080, h: 1920, slots: [{ x: 40, y: 300, w: 1000, h: 1280, r: 44 }], fields: F,
+      svg: (v) => { v = val(v); let s = K.withHoles(1080, 1920, [K.rrPath(40, 300, 1000, 1280, 44)], K.bgFill(1080, 1920, th.bg, 900 + ti) + K.snowHills(1080, 1780, 1920, 60 + ti, th.bg === 'cream' ? P.xred : '#fff'));
+        s += rr(40, 300, 1000, 1280, 44, 'none', ' stroke="#fff" stroke-width="12"');
+        s += criaStack(540, 1690, { top: v.top, main: v.main, mainFill: th.fill, maxW: 820, scale: 0.95 }) + icon(910, 1500, 250) + K.lights(-20, 40, 1100, 40, 16, 40, { size: 22, wire: '#2A2F3A' });
         return s; } });
     add({ id: id('02_tela_cheia'), cat: 'tema', name: `${nm} · tela cheia`, w: 1080, h: 1920, slots: [{ x: 0, y: 0, w: 1080, h: 1920 }], fields: F,
       svg: (v) => { v = val(v); const g = 'tg' + ti;
         return `<defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.5"/></linearGradient></defs><rect y="1100" width="1080" height="820" fill="url(#${g})"/>` +
-          K.lights(-20, 30, 1100, 30, 16, 34, { size: 22, wire: '#2A2F3A' }) + icon(540, 1300, 220) + thTitle(540, 1560, v.top, v.main, { size: 140, maxW: 940 }); } });
-    { const G3 = [[50, 420, 640, 780, -4], [430, 640, 600, 720, 5], [90, 1180, 800, 620, -2]];
-    add({ id: id('03_grade_3'), cat: 'tema', name: `${nm} · 3 fotos soltas`, w: 1080, h: 1920, slots: G3.map(lslot), fields: F,
-      svg: (v) => { v = val(v);
-        let s = looseLayer(1080, 1920, G3.map(lslot), redField(1080, 1920, 920 + ti), 'th3' + ti);
-        return s + lLights(1080) + thTitle(540, 260, v.top, v.main, { size: 120, maxW: 900 }) + icon(960, 1250, 180) + lMark(1080, 1855); } }); }
+          K.lights(-20, 30, 1100, 30, 16, 34, { size: 22, wire: '#2A2F3A' }) + icon(540, 1220, 230) + criaStack(540, 1460, { top: v.top, main: v.main, mainFill: th.fill, maxW: 880 }); } });
+    add({ id: id('03_grade_3'), cat: 'tema', name: `${nm} · grade 3 fotos grandes`, w: 1080, h: 1920, slots: [{ x: 30, y: 336, w: 1020, h: 860, r: 34 }, { x: 30, y: 1214, w: 501, h: 676, r: 34 }, { x: 549, y: 1214, w: 501, h: 676, r: 34 }], fields: F,
+      svg: (v) => { v = val(v); const sl = [[30, 336, 1020, 860], [30, 1214, 501, 676], [549, 1214, 501, 676]];
+        let s = K.withHoles(1080, 1920, sl.map(q => K.rrPath(q[0], q[1], q[2], q[3], 34)), K.bgFill(1080, 1920, th.bg, 920 + ti));
+        sl.forEach(q => { s += rr(q[0], q[1], q[2], q[3], 34, 'none', ' stroke="#fff" stroke-width="10"'); });
+        return s + criaStack(540, 262, { top: v.top, main: v.main, mainFill: th.fill, scale: 0.85, maxW: 760 }) + icon(950, 1150, 190); } });
     add({ id: id('04_capa_reels'), cat: 'tema', name: `${nm} · capa de reels`, w: 1080, h: 1920, slots: [{ x: 0, y: 0, w: 1080, h: 1920 }], fields: F,
       svg: (v) => { v = val(v); return `<rect x="0" y="1040" width="1080" height="320" fill="${th.fill}" opacity="0.95"/><path d="M0 1040H1080M0 1360H1080" stroke="#fff" stroke-width="8"/>` +
         T(v.main, { x: 540, cy: 1200, size: 140, font: 'memo', fill: '#fff', upper: true, maxW: 760 }) + icon(130, 1040, 200) + icon(960, 1360, 150) + tag(540, 1040, v.top, { size: 54, fill: '#fff', color: th.fill, border: 0 }) + K.mark(330, 1400, 50, '#fff'); } });
@@ -395,12 +477,12 @@
       svg: (v) => { v = val(v); return icon(540, 200, 260) + tag(540, 440, v.main, { size: 96, fill: th.fill, border: 10, maxW: 980 }) + tag(540, 560, v.top, { size: 54, fill: '#fff', color: th.fill, border: 0, rot: -2 }); } });
     if (th.person) {
       const PF = [{ k: 'role', label: 'Cargo', def: th.person.role }, { k: 'name', label: 'Nome', def: th.person.name }, { k: 'top', label: 'Etiqueta', def: th.top }];
-      const P7 = lslot([130, 380, 820, 940, -3]);
-      add({ id: id('07_destaque_pessoa'), cat: 'tema', name: `${nm} · destaque com foto solta`, w: 1080, h: 1920, slots: [P7], fields: PF,
+      add({ id: id('07_destaque_pessoa'), cat: 'tema', name: `${nm} · destaque com foto redonda`, w: 1080, h: 1920, slots: [{ x: 160, y: 380, w: 760, h: 760, shape: 'circle' }], fields: PF,
         svg: (v) => { v = Object.assign({ role: th.person.role, name: th.person.name, top: th.top }, v || {});
-          let s = looseLayer(1080, 1920, [P7], redField(1080, 1920, 960 + ti), 'th7' + ti) + lLights(1080);
-          s += T(LUP(v.top), { x: 540, cy: 250, size: 34, font: 'f700', fill: LGOLD, ls: 0.22 }) + icon(890, 1270, 200) + deco([['star', 140, 420, 40], ['gspark', 980, 420, 24]]);
-          s += T(v.role, { x: 540, cy: 1450, size: 110, font: 'script', fill: LGOLD, maxW: 900 }) + T(LUP(v.name), { x: 540, cy: 1610, size: 150, font: 'memo', fill: LCREAM, maxW: 960, ls: 0.03 }) + lMark(1080, 1830);
+          let s = K.withHoles(1080, 1920, [K.circPath(540, 760, 380)], K.bgFill(1080, 1920, th.bg, 960 + ti) + K.snowHills(1080, 1760, 1920, 70 + ti));
+          s += `<circle cx="540" cy="760" r="392" fill="none" stroke="${P.gold}" stroke-width="22"/><circle cx="540" cy="760" r="372" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="2 18" stroke-linecap="round"/>`;
+          s += tag(540, 300, v.top, { size: 62, fill: P.purple }) + icon(850, 1080, 200);
+          s += tag(540, 1250, v.role, { size: 84, fill: th.fill === P.purple ? P.orange : th.fill }) + T(v.name, { x: 540, cy: 1420, size: 130, font: 'script', fill: '#fff', maxW: 960 }) + footerMark(1080, 1920, th.bg === 'night' ? P.night : P.xred, 1800);
           return s; } });
     }
   });
